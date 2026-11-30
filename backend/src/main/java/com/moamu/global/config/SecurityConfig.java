@@ -74,6 +74,10 @@ public class SecurityConfig {
 								"/api/users/email-verifications/verify")
 						.permitAll()
 
+						// 인프라 헬스 체크 요청 허용
+						.requestMatchers(HttpMethod.GET, "/health")
+						.permitAll()
+
 						.requestMatchers(
 								HttpMethod.GET,
 								"/api/users/email-availability")
