@@ -2,7 +2,7 @@
 
 Java 21 · Spring Boot 3.5.16 · Gradle
 
-처음 내려받은 팀원은 [루트 README의 로컬 환경 세팅](../README.md#팀원-로컬-환경-세팅)을 먼저 따라갑니다. Docker MySQL 생성, 개인 `.env` 로딩, 실행과 테스트 명령을 안내합니다.
+처음 내려받은 팀원은 [팀원 로컬 환경 세팅](../docs/local-development.md#팀원-로컬-환경-세팅)을 먼저 따라갑니다. Docker MySQL 생성, 개인 `.env` 로딩, 실행과 테스트 명령을 안내합니다.
 
 ## Profile
 
@@ -46,7 +46,7 @@ local의 `REDIS_HOST`, `REDIS_PORT`는 선택 사항이며, 생략하면 `127.0.
 ./gradlew bootRun --args="--spring.profiles.active=local"
 ```
 
-macOS에서 실행 권한 오류가 발생하면 `chmod +x gradlew`를 먼저 실행합니다. 환경변수 로딩은 [루트 README의 운영체제별 안내](../README.md#4-현재-터미널에-환경변수-로딩)를 참고합니다.
+macOS에서 실행 권한 오류가 발생하면 `chmod +x gradlew`를 먼저 실행합니다. 환경변수 로딩은 [로컬 개발 환경 가이드의 운영체제별 안내](../docs/local-development.md#4-현재-터미널에-환경변수-로딩)를 참고합니다.
 
 운영은 `SPRING_PROFILES_ACTIVE=prod`를 설정하거나 JAR 실행 시 `--spring.profiles.active=prod`를 전달합니다.
 
