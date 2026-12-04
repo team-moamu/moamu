@@ -1,315 +1,994 @@
-﻿# MOAMU (모아뮤)
+# 🎨 MOAMU (모아뮤)
 
-목표에 도전하고 사진으로 수행을 인증하면, 인증 결과에 따라 작품의 퍼즐 조각을 공개하는 서비스입니다. 완료한 도전의 작품은 개인 미술관에서 확인할 수 있도록 기획하고 있습니다.
+### 매일의 습관을 모아, 나만의 명화를 완성하다.
 
-## 현재 상태와 역할
+MOAMU는 **AI 사진 인증과 명화 퍼즐을 결합한 습관 형성 서비스**입니다.
 
-- 백엔드 공통 설정을 구성했고, 로컬 Docker MySQL 연결을 확인했습니다.
-- DB 서버는 준비되어 있습니다. 도메인 테이블과 엔티티는 ERD 확정 후 구현합니다.
-- Redis는 인프라 준비 후 연결합니다. 현재 로컬 서버 시작에는 Redis 서버가 필요하지 않습니다.
-- AI 서버는 별도 저장소(`moamu-ai`)에서 관리할 예정이며 연동은 추후 진행합니다.
-- 각 기능 담당 백엔드 개발자가 해당 기능의 프론트엔드도 함께 개발합니다. 프론트엔드 프로젝트는 초기화 전입니다.
-- JWT 인증과 CI/CD는 추후 구현합니다. 현재 Spring Security 기본 인증을 사용합니다.
+사용자는 기르고 싶은 습관을 도전으로 등록하고, 사진을 통해 매일의 실천을 인증합니다. 인증에 성공할 때마다 명화 퍼즐 조각이 공개되며, 도전이 종료되면 자신의 실천 과정이 담긴 작품을 나만의 미술관에 전시할 수 있습니다.
 
-## 프로젝트 구성
+매일의 작은 실천이 모여 하나의 예술 작품이 되는 경험을 제공합니다.
 
-```text
+<!-- 대표 서비스 이미지 삽입 -->
+| 메인 페이지 |
+| :---: |
+| <img src="/docs/img/main.jpg" alt="메인페이지" width="280"> |
+---
+
+## 1. 프로젝트 개요
+
+| 항목 | 내용 |
+| --- | --- |
+| 프로젝트명 | MOAMU (모아뮤) |
+| 프로젝트 유형 | AI 기반 습관 형성 웹 서비스 |
+| 개발 기간 | 2026.09 ~ 2026.11 |
+| 개발 인원 | 5명 |
+| 배포 URL | https://moamu.art |
+| AI 서버 저장소 | moamu-ai |
+
+### 기획 배경
+
+습관을 형성하기 위해서는 꾸준한 실천과 지속적인 동기 부여가 필요합니다. 그러나 단순한 체크리스트나 숫자 중심의 달성률만으로는 자신의 노력과 성취를 직관적으로 체감하기 어려울 수 있습니다.
+
+MOAMU는 이러한 문제를 해결하기 위해 습관 형성 과정에 AI 사진 인증과 명화 퍼즐이라는 시각적 보상 요소를 결합했습니다.
+
+- **실천** : 자신이 기르고 싶은 습관을 도전으로 등록합니다.
+- **인증** : AI를 활용하여 사진 속 습관 실천 여부를 판단합니다.
+- **성취** : 인증에 성공할 때마다 명화 퍼즐 조각을 획득합니다.
+- **기록** : 도전을 통해 만들어진 작품을 나만의 미술관에 전시합니다.
+
+단순히 습관의 달성 여부를 기록하는 것을 넘어, 매일의 노력이 하나의 작품으로 남는 경험을 제공하는 것이 MOAMU의 목표입니다.
+
+### 서비스 차별점
+
+| 구분 | MOAMU의 특징 |
+| --- | --- |
+| AI 기반 자유목표 | 정해진 목표뿐만 아니라 사용자가 원하는 습관을 직접 입력하고 사진 인증 가능 여부를 확인 |
+| AI 사진 인증 | 목표별 인증 조건을 기반으로 사진 속 실천 여부를 판단 |
+| 시각적 보상 | 숫자 중심의 달성률 대신 명화 퍼즐을 통해 실천 과정 시각화 |
+| 개인 미술관 | 도전 결과를 작품으로 보관하고 전시하여 성취 경험 축적 |
+| AI 맞춤형 명화 | 사용자의 목표를 실천하는 명화 속 인물을 생성하여 개인화된 작품 제공 (개발 중) |
+
+---
+
+## 2. 주요 기능
+
+### 2.1. 회원 및 인증
+
+- 이메일 인증 기반 회원가입
+- 이메일 인증번호와 가입 확인 토큰을 Redis에 만료 시간과 함께 저장
+- JWT 기반 로그인 및 로그아웃
+- Access Token 및 Refresh Token을 활용한 인증 상태 관리
+- 마이페이지에서 닉네임·프로필 사진 변경 및 기본 이미지 복원
+- 로그인 전 이메일 인증을 통한 비밀번호 재설정, 로그인 후 비밀번호 변경
+- 현재 비밀번호 확인 후 회원 탈퇴 및 동일 이메일 재가입 지원
+
+<!-- 회원가입 및 로그인 화면 삽입 -->
+
+| 회원가입 | 로그인 |
+| :---: | :---: |
+| <img src="/docs/img/signup.jpg" alt="회원가입" width="280"> | <img src="/docs/img/login.jpg" alt="로그인" width="280"> |
+### 2.2. 도전 생성
+
+사용자는 기본 목표를 선택하거나 자신이 원하는 목표를 직접 입력하여 도전을 생성할 수 있습니다.
+
+**기본 목표**
+
+- 카테고리별 목표 탐색
+- 사전에 정의된 인증 조건 및 촬영 가이드 제공
+- 목표와 연결된 명화 선택
+- 도전 기간 설정
+
+**자유목표**
+
+- 사용자 입력 목표에 대한 AI 분석
+- 기존 목표 카테고리 및 템플릿 재사용
+- 사진 인증 가능 여부 판단
+- 목표별 인증 조건 및 촬영 가이드 제공
+- 사진 인증이 어려운 경우 유사한 대안 목표 3개 추천
+
+<!-- 기본 목표 및 자유목표 생성 화면 삽입 -->
+| 기본 목표 | 자유 목표 |
+| :---: | :---: |
+| <img src="/docs/img/create_challenge.jpg" alt="기본 목표" width="280"> | <img src="/docs/img/create_custom_challenge.jpg" alt="자유 목표" width="280"> |
+
+### 2.3. AI 맞춤형 명화 생성
+
+사용자가 입력한 목표를 바탕으로 명화 속 인물이 해당 습관을 실천하는 모습을 생성합니다.
+
+- 퍼블릭 도메인 명화를 기반으로 이미지 생성
+- 사용자 목표와 명화의 결합
+- 원본 명화의 화풍과 분위기를 활용한 개인화된 작품 생성
+- 비동기 이미지 생성 작업 및 진행 상태 관리
+- 이미지 생성 실패 시 재시도
+
+예를 들어, 사용자가 영어 공부를 목표로 설정하면 명화 속 인물이 영어를 공부하는 모습으로 작품을 생성합니다.
+
+<!-- 원본 명화 및 AI 생성 명화 비교 이미지 삽입 -->
+| 원작 · 페르메이르의 〈지리학자〉 | AI 생성 · 뜨개질 도전 |
+| :---: | :---: |
+| <img src="/docs/img/original_img.jpg" alt="페르메이르의 지리학자 원작" width="280"> | <img src="/docs/img/create_img.jpg" alt="뜨개질 장면으로 재해석한 이미지" width="280"> |
+
+### 2.4. 오늘의 도전
+
+사용자가 진행 중인 도전과 일별 실천 현황을 확인할 수 있습니다.
+
+- 날짜별 도전 목록 조회
+- 도전별 진행률 및 남은 인증 시간 확인
+- 회차별 인증 상태 조회
+- 인증 조건 및 촬영 가이드 확인
+- 인증 시도 횟수 및 판정 결과 확인
+
+<!-- 오늘의 도전 및 회차 상세 화면 삽입 -->
+| 도전 목록 | 회차 목록 |
+| :---: | :---: |
+| <img src="/docs/img/challenge_list.jpg" alt="도전 목록" width="280"> | <img src="/docs/img/schedule_list.jpg" alt="회차 목록" width="280"> |
+
+
+### 2.5. AI 사진 인증
+
+사용자가 제출한 사진을 AI가 분석하여 목표별 인증 조건의 충족 여부를 판단합니다.
+
+- 사진 업로드 및 이미지 전처리
+- 목표별 인증 조건을 기반으로 사진 분석
+- 조건별 충족 여부 및 판정 사유 제공
+- 인증 실패 시 재도전
+- 중복 제출 및 동시 인증 요청 제어
+
+AI는 사진에서 확인할 수 있는 활동의 흔적을 중심으로 판단하며, 사진만으로 확인하기 어려운 실천 시간이나 횟수 등을 무조건 인증 기준으로 사용하지 않습니다.
+
+<!-- 사진 제출 및 인증 결과 화면 삽입 -->
+| 인증 | 인증 진행 중 |
+| :---: | :---: |
+| <img src="/docs/img/verification.jpg" alt="인증" width="280"> | <img src="/docs/img/photo_check.jpg" alt="인증 진행 중" width="280"> |
+### 2.6. 명화 퍼즐
+
+도전 기간 동안 인증에 성공할 때마다 명화 퍼즐 조각을 획득합니다.
+
+- 도전 회차와 퍼즐 조각 연결
+- 인증 성공 여부에 따른 퍼즐 조각 공개
+- 도전 진행률 시각화
+- 도전 종료 후 획득 및 미획득 조각 확인
+
+모든 도전을 성공하지 못하더라도 사용자의 실천 결과가 작품에 남습니다.
+
+<!-- 명화 퍼즐 진행 및 완료 화면 삽입 -->
+| 인증 완료 |
+| :---: |
+| <img src="/docs/img/success.jpg" alt="인증 완료" width="280"> |
+
+### 2.7. 보관함 및 내 미술관
+
+도전이 종료되면 작품을 보관함에서 확인하고 나만의 미술관에 전시할 수 있습니다.
+
+- 종료된 도전의 작품 조회
+- 작품 이름 검색 및 전시 여부별 필터링
+- 종료일, 성공률, 이름 기준 작품 목록 정렬
+- 작품 상세 조회
+- 작품 전시 및 숨기기
+- 개인 미술관 구성
+- 데스크톱 환경의 미술관 감상
+
+<!-- 보관함 및 내 미술관 화면 삽입 -->
+| 보관함 | 미술관 |
+| :---: | :---: |
+| <img src="/docs/img/my_collect_room.jpg" alt="보관함" width="280"> | <img src="/docs/img/my_art_room.jpg" alt="미술관" width="280"> |
+---
+
+## 3. 팀 구성 및 역할
+
+| 이름 | 담당 영역 | 주요 기여 |
+| --- | --- | --- |
+| 김보경 | PL / 도전 및 퍼즐 | **PL** : Git 브랜치·PR 운영 기준 수립, 백엔드 계층별 역할 정리, API 명세 작성 및 코드 리뷰
+**도전 생성·일정 관리** :목표 템플릿 기반 도전 생성, 7~90일 기간 설정, 일자별 회차 자동 생성 및 자정 상태 갱신 구현
+**도전·회차 조회** : 오늘의 도전 목록, 회차 상세 및 사진 인증 제출 화면의 정보 조회 API 구현
+**자유목표 도전** : 사진 인증 가능 여부 분석과 기존 카테고리·템플릿 재사용 흐름 설계 주도 및 구현
+**도전 정산·퍼즐** : 도전 종료 후 정산 및 인증에 성공한 회차의 퍼즐 조각 공개 화면 구현 |
+| 김경연 | PM / AI | **[PM]** 서비스 콘셉트 및 핵심 사용자 경험 설계, PRD 및 기능명세서 작성, 요구사항 정의, MVP 범위 설정 및 기능별 개발 우선순위 관리, 프로젝트 일정 및 마일스톤 관리, 스크럼 운영, 팀원 간 업무 조율 및 진행 상황 관리, 기획·디자인·개발 간 요구사항 조율  
+**[AI]** 사용자 목표 분석 및 사진 기반 습관 인증 판정, AI 명화 생성 및 프롬프트 설계, 모델 응답 검증 및 예외 상황 분석, 프롬프트별 응답 결과 비교 및 판정 품질 개선  
+**[Frontend]** Atomic Design 기반 프론트엔드 컴포넌트 설계, 공통 레이아웃, 아이콘 및 하단 내비게이션 구성 |
+| 김지원 | 보관함 및 미술관 / 사진 인증 | 작품 조회, 전시 관리 API, 보관함 및 미술관 UI 구현
+S3 이미지 업로드, 이미지 전처리, AI 사진 판정 연동, 중복 접수 방지 및 동시성 처리 |
+| 이우식 | 회원 및 인증, 마이페이지 | 이메일 인증 기반 회원가입, JWT 로그인·로그아웃 및 토큰 자동 갱신, 마이페이지 프로필 수정, 비밀번호 변경·재설정, 회원 탈퇴 구현 |
+| 김효연 | 인프라 | Docker Compose 개발 환경, 로컬 Kubernetes 배포 구성, Terraform 기반 AWS 인프라(VPC·ALB·ECS Fargate·RDS·Redis·Route 53) 구성 및 운영 |
+
+### 공통 개발 영역
+
+- API 명세 및 데이터베이스 설계
+- Git 브랜치 전략 및 커밋 컨벤션 관리
+- 코드 리뷰 및 통합 테스트
+
+---
+
+## 4. 기술 스택
+
+| 구분 | 기술 |
+| --- | --- |
+| Frontend | React, TypeScript, React Router, Vite, Tailwind CSS v4 |
+| Backend | Java 21, Spring Boot, Spring Security, Spring Data JPA, QueryDSL, Spring Mail |
+| AI | Python, FastAPI, Pydantic, Gemini API, Ollama |
+| Database | MySQL 8.4, Redis |
+| Storage | AWS S3 |
+| Infrastructure | Docker Compose, Kubernetes(k3d), Argo CD, Jenkins, Terraform, AWS VPC, Route 53, ACM, ALB, ECS Fargate, ECR, RDS, ElastiCache, S3, Secrets Manager, CloudWatch |
+| Database Migration | Flyway |
+| Build | Gradle, npm |
+| Test | JUnit 5, MySQL Testcontainers |
+| Collaboration | Git, GitHub |
+
+---
+
+## 5. 시스템 아키텍처
+
+```mermaid
+flowchart LR
+    USER["사용자"]
+    FE["React<br/>TypeScript"]
+    BE["Spring Boot"]
+    AI["FastAPI"]
+    MODEL["Gemini API<br/>Ollama"]
+    DB[("MySQL")]
+    REDIS[("Redis")]
+    S3[("AWS S3")]
+    SMTP["SMTP"]
+
+    USER --> FE
+    FE <-->|REST API| BE
+    BE <-->|데이터 조회 및 저장| DB
+    BE <-->|캐시 및 인증 상태 관리| REDIS
+    BE <-->|사진 및 작품 관리| S3
+    BE <-->|목표 분석 및 사진 판정| AI
+    AI <-->|모델 요청 및 응답| MODEL
+    AI -->|인증 사진 조회| S3
+    BE -->|이메일 인증번호 발송| SMTP
+```
+
+### 시스템 구성 요소
+
+| 구성 요소 | 주요 역할 |
+| --- | --- |
+| React | 사용자 인터페이스, 도전 관리, 사진 인증, 퍼즐 및 미술관 렌더링 |
+| Spring Boot | 비즈니스 로직, 사용자 인증, 도전 및 회차 상태 관리, AI 서비스 연동 |
+| FastAPI | 자유목표 분석, 사진 인증 판정, AI 모델 응답 검증 |
+| MySQL | 회원, 목표, 도전, 회차, 인증 및 작품 데이터 관리 |
+| Redis | 목표 분석 결과 임시 저장, 인증 토큰 관리, 중복 요청 제어 |
+| AWS S3 | 인증 사진 및 명화 이미지 저장 |
+| AI Model | 사용자 목표 분석 및 사진 인증 조건별 판정 |
+| SMTP | 이메일 인증번호 발송 |
+
+AI 서버는 별도의 `moamu-ai` 저장소에서 관리합니다.
+
+Spring Boot와 FastAPI의 역할을 분리하여 AI 모델 및 프롬프트 변경이 핵심 비즈니스 로직에 미치는 영향을 최소화하도록 구성했습니다.
+
+### **AWS 클라우드 배포 구조**
+
+![AWS 클라우드 아키텍처](/docs/img/aws_cloud_architecture.png)
+
+`moamu.art` 요청은 Route 53을 거쳐 HTTPS ALB로 들어갑니다. ALB는 프라이빗 앱 서브넷의 Amazon ECS Fargate 서비스로 요청을 전달합니다. 하나의 태스크에 Nginx 웹, Spring Boot API, FastAPI AI 컨테이너를 함께 실행하며, 현재 설정의 평상시 태스크 수는 1개입니다.
+
+API는 프라이빗 데이터 서브넷의 RDS MySQL과 ElastiCache Redis에 연결합니다. 사진과 작품 파일은 기존 S3 버킷을 사용합니다. 컨테이너 이미지는 ECR에 저장하고, DB 비밀번호·JWT 서명키·Gemini API 키는 Secrets Manager에서 실행 시 주입합니다. 애플리케이션 로그는 CloudWatch에서 확인합니다.
+
+퍼블릭·앱·데이터 서브넷은 두 가용 영역에 준비되어 있습니다. 현재 RDS는 Single-AZ, Redis는 단일 노드, NAT Gateway는 1개이므로 데이터 계층과 외부 통신 경로의 다중 AZ 장애 대응은 아직 구성되지 않았습니다. ALB의 두 대상 그룹은 ECS 카나리 배포는 설계중입니다.
+
+---
+
+## 6. 데이터베이스 설계
+
+### ERD
+
+<!-- 최종 ERD 이미지 삽입 -->
+
+### 주요 도메인
+
+| 도메인 | 주요 테이블 | 설명 |
+| --- | --- | --- |
+| 회원 | user | 사용자 계정 및 회원 상태 관리 |
+| 목표 | goal_category, goal_template, goal_template_condition | 목표 분류, 재사용 가능한 목표 템플릿 및 인증 조건 관리 |
+| 작품 | artwork, goal_template_artwork | 명화 정보 및 목표와 작품 간의 관계 관리 |
+| 도전 | challenge, challenge_condition | 사용자별 도전 및 확정된 인증 조건 관리 |
+| 회차 | schedule | 도전의 일별 실천 일정 및 인증 상태 관리 |
+| 인증 | verification, verification_check | 인증 시도 및 조건별 AI 판정 결과 관리 |
+| AI 작업 | ai_task | AI 작업 상태 및 처리 결과 관리 |
+| 미디어 | media | 업로드 이미지의 S3 객체 키, 파일 형식, 크기 및 원본 해시 관리 |
+
+### 설계 원칙
+
+- 목표 템플릿과 사용자별 도전을 분리하여 목표 및 인증 정보의 재사용성을 확보합니다.
+- 도전 생성 시 인증 조건을 복사하여 기존 템플릿이 변경되더라도 진행 중인 도전에 영향을 주지 않도록 구성합니다.
+- 도전과 회차를 분리하여 일별 인증 상태 및 실천 결과를 독립적으로 관리합니다.
+- 인증 시도와 조건별 판정 결과를 분리하여 인증 이력을 관리합니다.
+- 회차별 퍼즐 조각 위치를 관리하여 인증 결과와 작품 공개 상태의 일관성을 유지합니다.
+
+---
+
+## 7. 주요 기술 설계
+
+### 7.1. 자유목표 카테고리 및 템플릿 재사용
+
+**문제**
+
+사용자가 입력하는 자유목표는 표현 방식이나 수량, 빈도에 따라 다양하게 나타납니다.
+
+의미가 유사한 목표마다 새로운 카테고리와 템플릿을 생성하면 중복 데이터가 증가하고, 반복적인 AI 분석으로 불필요한 비용이 발생할 수 있습니다.
+
+**해결 방법**
+
+- 목표 카테고리를 대·중·소 분류로 관리합니다.
+- 소분류는 개별 목표가 아닌 여러 목표를 포함할 수 있는 활동 유형으로 구성합니다.
+- 기존 활성 카테고리와 목표 템플릿을 조회하여 재사용 가능 여부를 판단합니다.
+- 기존 인증 조건을 적용할 수 없는 경우 AI를 통해 새로운 인증 정보를 생성합니다.
+- 사용자 목표가 확정되는 시점에 필요한 카테고리와 템플릿을 등록합니다.
+
+예를 들어 다음과 같은 목표는 동일한 활동 유형으로 분류할 수 있습니다.
+
+| 사용자 입력 목표 | 대분류 | 중분류 | 소분류 |
+| --- | --- | --- | --- |
+| 매일 영어 단어 10개 외우기 | 자기계발 | 외국어 학습 | 어휘 학습 |
+| 매일 영어 단어 20개 외우기 | 자기계발 | 외국어 학습 | 어휘 학습 |
+| 일본어 단어 공부하기 | 자기계발 | 외국어 학습 | 어휘 학습 |
+
+위 분류는 설계 예시이며, 카테고리가 같더라도 인증 조건의 재사용 가능 여부는 별도로 판단합니다.
+
+**기대 효과**
+
+- 유사한 목표의 중복 등록 방지
+- 카테고리 및 인증 정보의 재사용성 확보
+- 불필요한 AI 호출 감소
+- 목표 데이터의 일관성 유지
+
+### 7.2. Redis 기반 자유목표 분석 결과 관리
+
+**문제**
+
+자유목표 분석과 실제 도전 생성은 서로 다른 요청에서 이루어집니다.
+
+AI 분석 결과를 클라이언트에서 직접 관리하고 다시 전달받는 경우 인증 조건이 변경되거나, 동일한 분석 결과를 사용하여 도전이 중복 생성될 수 있습니다.
+
+**해결 방법**
+
+- AI 분석 결과를 Redis에 30분간 저장합니다.
+- 클라이언트에는 분석 결과를 식별할 수 있는 분석 ID를 제공합니다.
+- 도전 확정 시 분석 ID의 유효기간과 소유자를 검증합니다.
+- 서버에 저장된 인증 조건과 촬영 가이드를 도전에 복사합니다.
+- Redis 잠금과 기존 확정 결과를 활용하여 동일한 분석에 대한 중복 확정 요청을 제어합니다.
+
+```mermaid
+sequenceDiagram
+    participant U as React
+    participant B as Spring Boot
+    participant R as Redis
+    participant A as FastAPI
+    participant D as MySQL
+
+    U->>B: 자유목표 분석 요청
+    B->>D: 기존 카테고리 및 템플릿 조회
+    opt 추가 분석이 필요한 경우
+        B->>A: 목표 분석 요청
+        A-->>B: 목표 분석 결과
+    end
+    B->>R: 분석 결과 임시 저장
+    B-->>U: 분석 ID 및 분석 결과
+
+    U->>B: 도전 확정 요청
+    B->>R: 분석 결과 및 소유자 검증
+    B->>R: 중복 확정 방지 잠금
+    B->>D: 도전 및 회차 생성
+    B->>R: 확정 결과 저장
+    B-->>U: 도전 생성 결과
+```
+
+**기대 효과**
+
+- AI 분석 결과에 대한 서버 측 신뢰성 확보
+- 도전 생성 시 불필요한 AI 재호출 방지
+- 중복 도전 생성 방지
+- 분석 단계와 도전 확정 단계의 책임 분리
+
+### 7.3. 이미지 전처리 및 AI 사진 인증
+
+**문제**
+
+사용자 기기에 따라 사진의 파일 형식, 크기, 방향 정보가 달라질 수 있습니다.
+
+또한 AI 모델의 응답을 검증하지 않고 직접 사용하면 누락되거나 잘못된 판정 결과가 인증 상태에 반영될 수 있습니다.
+
+**해결 방법**
+
+1. 업로드된 사진의 파일 형식과 크기를 검증합니다.
+2. HEIC·HEIF 변환, EXIF 방향 보정 및 비율을 유지하며 긴 변을 최대 1600px로 축소하고, 작은 이미지는 확대하지 않습니다.
+3. 전처리된 사진을 AWS S3에 저장합니다.
+4. 인증 시도, AI 작업 및 회차 상태를 하나의 트랜잭션에 기록하고 접수 응답을 반환합니다.
+5. 백그라운드 워커가 대기 작업을 가져와 FastAPI에 사진 판정을 요청합니다.
+6. 판정 결과를 바탕으로 최종 인증 상태와 회차 상태를 저장합니다.
+7. 프론트엔드는 상태 조회 API를 주기적으로 호출하여 처리 결과를 확인합니다.
+
+```mermaid
+sequenceDiagram
+    participant U as React
+    participant B as Spring Boot API
+    participant S as AWS S3
+    participant D as MySQL
+    participant W as Spring Boot 워커
+    participant A as FastAPI
+    participant M as AI Model
+
+    U->>B: 인증 사진 제출
+    B->>B: 이미지 검증 및 전처리
+    B->>S: 인증 사진 저장
+    B->>D: 인증 접수 및 AI 작업 기록
+    B-->>U: 202 Accepted 및 인증 ID 반환
+
+    par 백그라운드 AI 판정
+        W->>D: 대기 작업 조회 및 선점
+        W->>A: S3 객체 키와 인증 조건 전달
+        A->>S: 객체 키로 사진 조회
+        A->>M: 인증 조건별 사진 분석
+        M-->>A: 조건별 판정 결과
+        A->>A: 모델 응답 검증
+        A-->>W: 검증된 판정 결과
+        W->>W: 최종 인증 상태 결정
+        W->>D: 인증 결과 및 회차 상태 저장
+    and 인증 상태 조회
+        loop 최종 결과를 받을 때까지
+            U->>B: 인증 상태 조회
+            B->>D: 현재 상태 및 결과 조회
+            B-->>U: 처리 상태 또는 최종 결과
+        end
+    end
+```
+
+### 인증 판정 정책
+
+| AI 판정 결과 | 의미 |
+| --- | --- |
+| MET | 인증 조건 충족 |
+| NOT_MET | 인증 조건 미충족 |
+| UNCERTAIN | 사진만으로 조건 충족 여부 판단 어려움 |
+
+| 조건별 판정 결과 | 최종 인증 결과 |
+| --- | --- |
+| 모든 조건 충족 | 성공 |
+| 하나 이상의 조건 미충족 | 실패 |
+| 미충족 조건 없이 불확실한 조건 존재 | 검토 필요 |
+
+인증 접수에 실패하면 연결되지 않은 S3 사진을 삭제하며, AI 호출에 실패한 경우에는 접수 기록을 유지합니다.
+
+**기대 효과**
+
+- 다양한 사용자 기기의 이미지 형식 지원
+- AI 모델 응답 오류가 비즈니스 상태에 미치는 영향 최소화
+- 인증 접수와 판정 결과의 추적 가능성 확보
+- AI 판정과 최종 비즈니스 상태 결정의 책임 분리
+
+### 7.4. 멱등성과 동시성 제어를 통한 중복 인증 방지
+
+**문제**
+
+네트워크 지연이나 사용자의 반복 제출로 동일한 사진 인증 요청이 여러 번 접수될 수 있습니다.
+
+또한 서로 다른 인증 요청이 동일한 회차를 동시에 수정하면 인증 시도 횟수와 회차 상태의 정합성이 깨질 수 있습니다.
+
+**해결 방법**
+
+**멱등성 키 기반 중복 요청 처리**
+
+- 동일한 멱등성 키를 가진 인증 요청을 조회합니다.
+- 사용자, 회차 및 파일 해시가 기존 요청과 일치하는지 검증합니다.
+- 동일한 요청이면 새로운 인증을 생성하지 않고 기존 인증 기록을 재사용합니다.
+
+**JPA 낙관적 락 기반 동시성 제어**
+
+- 동일한 회차에 대한 동시 수정 충돌을 감지합니다.
+- 충돌 발생 시 새로운 트랜잭션에서 최신 회차 상태를 확인합니다.
+- 인증 가능 여부를 다시 검증하고 최대 3회까지 접수를 시도합니다.
+
+| 발생 상황 | 처리 방식 |
+| --- | --- |
+| 동일한 요청 반복 제출 | 멱등성 키 기반 기존 결과 재사용 |
+| 서로 다른 요청의 동시 제출 | 낙관적 락을 통한 수정 충돌 감지 |
+| 동시 수정 충돌 발생 | 새로운 트랜잭션에서 재시도 |
+| 인증 가능 횟수 초과 | 최신 회차 상태를 기준으로 요청 제한 |
+
+AI 작업 재시도 및 복구
+
+- 네트워크 오류, AI 서버의 5xx·429 응답 등 일시적인 오류는 최대 2회 재시도합니다.
+- 서버 중단 등으로 처리 시간이 만료된 작업은 다시 선점하여 처리합니다.
+- 작업 소유권 토큰과 유효 시간을 검증하여 이전 실행의 늦은 결과가 반영되는 것을 방지합니다.
+- 최종 기술 오류는 인증 실패와 구분하고, 차감된 인증 시도 횟수를 복구합니다.
+
+**기대 효과**
+
+- 중복 인증 기록 생성 방지
+- 인증 시도 횟수의 정합성 확보
+- 동시 요청에 따른 회차 상태 불일치 방지
+
+### 7.5. 회차 상태 기반 도전 마감 및 정산
+
+**문제**
+
+도전 종료일이 지났더라도 AI 판정이나 회차 상태가 확정되지 않은 경우가 발생할 수 있습니다.
+
+단순히 날짜를 기준으로 도전을 종료하면 실제 인증 결과와 최종 퍼즐 상태가 일치하지 않을 수 있습니다.
+
+**해결 방법**
+
+- 도전 기간에 해당하는 일별 회차를 생성합니다.
+- 스케줄러를 통해 지난 미제출 회차를 마감합니다.
+- 도전 정산 시 회차의 개수와 순번을 검증합니다.
+- 회차 및 최신 인증 상태를 확인하여 정산 가능 여부를 판단합니다.
+- 미확정 회차 또는 인증 작업이 남아 있으면 정산을 보류합니다.
+- 마지막 회차의 인증이 성공하거나 인증 가능 횟수를 모두 소진한 경우, 다른 정산 조건도 충족하면 종료일 당일에 도전을 완료할 수 있도록 처리합니다.
+
+**퍼즐 상태 관리**
+
+프론트엔드는 서버가 반환한 퍼즐 조각 위치와 획득 여부를 기반으로 명화의 공개 영역을 렌더링합니다.
+
+이를 통해 인증 결과와 퍼즐 획득 상태의 판단 기준을 서버에서 일관되게 관리합니다.
+
+**기대 효과**
+
+- 회차 상태와 도전 종료 상태의 정합성 확보
+- 미확정 AI 판정으로 인한 잘못된 도전 정산 방지
+- 인증 결과와 퍼즐 공개 상태의 일관성 유지
+
+### 7.6. JWT 토큰 갱신 및 동시 요청 제어
+
+**문제**
+
+Access Token이 만료된 시점에 여러 API 요청이 동시에 발생하면 각 요청이 개별적으로 토큰 갱신을 시도할 수 있습니다.
+
+Refresh Token을 갱신할 때마다 교체하는 구조에서는 이러한 중복 요청이 인증 실패로 이어질 수 있습니다.
+
+**해결 방법**
+
+- 토큰 갱신이 끝난 뒤 이전 토큰으로 보낸 요청의 401 응답이 늦게 도착하면, 이미 발급받은 새 Access Token으로 해당 요청을 한 번 재시도합니다.
+- Access Token과 HttpOnly 쿠키 기반 Refresh Token을 사용합니다.
+- 토큰 갱신 시 Redis에 저장된 기존 Refresh Token을 한 번만 소비합니다.
+- 새로운 Access Token과 Refresh Token을 발급합니다.
+- 프론트엔드에서 진행 중인 토큰 갱신 요청을 공유합니다.
+- 갱신 성공 후 대기 중인 기존 API 요청을 재전송합니다.
+
+```mermaid
+sequenceDiagram
+    participant F as React
+    participant B as Spring Boot
+    participant R as Redis
+
+    F->>B: API 요청 A
+    F->>B: API 요청 B
+    B-->>F: Access Token 만료
+    B-->>F: Access Token 만료
+
+    Note over F: 하나의 토큰 갱신 요청 공유
+
+    F->>B: 토큰 갱신 요청
+    B->>R: 기존 Refresh Token 소비
+    B->>R: 새로운 Refresh Token 저장
+    B-->>F: 새로운 토큰 발급
+
+    F->>B: API 요청 A 재전송
+    F->>B: API 요청 B 재전송
+    B-->>F: 정상 응답
+```
+
+**기대 효과**
+
+- 중복 토큰 갱신 요청 감소
+- Refresh Token의 중복 사용 방지
+- 토큰 만료 상황에서 사용자 경험 개선
+
+### 7.7. 비동기 AI 명화 생성 및 작업 상태 관리
+
+**문제**
+
+AI 이미지 생성은 일반적인 API 요청보다 처리 시간이 길고 외부 AI 서비스의 응답 지연이나 실패가 발생할 수 있습니다.
+
+이미지 생성과 도전 생성을 하나의 동기 요청 및 트랜잭션에서 처리하면 장시간 요청 대기, 데이터베이스 자원 점유, 실패 시 복구 등의 문제가 발생할 수 있습니다.
+
+**설계 방향**
+
+- 이미지 생성 전에 기존 목표 템플릿의 재사용 가능 여부를 판단합니다.
+- 사용자 목표가 확정되면 AI 이미지 생성 작업을 접수합니다.
+- 이미지 생성 작업과 도전 생성 상태를 별도로 관리합니다.
+- 상태 조회 API를 통해 사용자에게 진행 상황을 제공합니다.
+- 이미지 생성이 완료된 이후 최종 도전 생성 트랜잭션을 수행합니다.
+- 최종 트랜잭션에서 템플릿의 존재 여부를 다시 확인하여 중복 생성을 방지합니다.
+- 이미지 생성 실패 시 재시도할 수 있도록 구성합니다.
+
+```mermaid
+flowchart TD
+    A["자유목표 분석 및 사용자 확정"]
+    B["기존 템플릿 재사용 여부 판단"]
+    C["AI 이미지 생성 작업 접수"]
+    D["이미지 생성 상태 조회"]
+    E{"이미지 생성 결과"}
+    F["최종 도전 생성 트랜잭션"]
+    G["템플릿 재조회 및 생성 또는 재사용"]
+    H["작품 · 도전 · 회차 저장"]
+    I["도전 생성 완료"]
+    J["실패 상태 기록"]
+    K["재시도 요청"]
+
+    A --> B --> C --> D --> E
+    E -->|처리 중| D
+    E -->|성공| F
+    F --> G --> H --> I
+    E -->|실패| J --> K --> C
+```
+
+최종 트랜잭션에서 템플릿을 재조회하는 과정은 데이터베이스의 중복 생성을 방지하기 위한 검증 단계이며, AI 이미지를 다시 생성하는 단계가 아닙니다.
+
+**기대 효과**
+
+- 장시간 AI 작업과 데이터베이스 트랜잭션 분리
+- AI 작업 진행 상황에 대한 사용자 피드백 제공
+- 외부 AI 서비스 장애에 대한 복구 가능성 확보
+- 목표 템플릿 중복 생성 방지
+
+---
+
+## 8. AI 서버
+
+AI 서버는 FastAPI 기반으로 구성하며, Spring Boot와 분리된 독립적인 저장소에서 관리합니다.
+
+### 8.1. 자유목표 분석
+
+사용자가 입력한 목표와 기존 카테고리 정보를 기반으로 목표의 사진 인증 가능 여부를 분석합니다.
+
+**주요 처리 내용**
+
+- 사용자 목표의 의미 분석
+- 기존 목표 카테고리와의 유사성 판단
+- 신규 카테고리 후보 제안
+- 사진 인증 가능 여부 판단
+- 목표별 인증 조건 생성
+- 촬영 가이드 생성
+- 사진으로 확인할 수 있는 인증 범위 정의
+- 인증이 어려운 목표에 대한 대안 3개 추천
+
+사진으로 확인하기 어려운 시간, 횟수 등의 요소보다 실제 활동의 흔적을 중심으로 인증 조건을 구성합니다.
+
+### 8.2. 사진 인증 판정
+
+Spring Boot로부터 S3 객체 키와 인증 조건을 전달받아 사진을 분석합니다.
+
+- S3 객체 키를 통한 인증 사진 조회
+- 인증 조건별 충족 여부 판단
+- 조건별 판정 사유 생성
+- Pydantic 기반 모델 응답 형식 검증
+- 누락되거나 중복된 인증 조건 검증
+- 검증된 판정 결과 반환
+
+AI 서버는 조건별 판정 결과를 제공하며, 최종 인증 성공 및 실패 여부는 Spring Boot의 비즈니스 정책에 따라 결정됩니다.
+
+### 8.3. AI 모델 및 프롬프트 관리
+
+AI 모델과 프롬프트를 독립적으로 관리하여 동일한 인증 사례에 대한 모델별·프롬프트별 결과를 비교할 수 있도록 구성했습니다.
+
+| 항목 | 내용 |
+| --- | --- |
+| AI Provider | Gemini API, Ollama |
+| 모델 선택 | 환경 설정을 통한 모델 및 Provider 변경 |
+| 프롬프트 | 버전별 관리 |
+| 응답 검증 | Pydantic 기반 구조 검증 |
+| 평가 지표 | 오인증률, 응답 시간, 토큰 사용량 |
+| 테스트 | 가짜 모델 기반 응답 및 예외 처리 검증 |
+
+### 8.4. AI 명화 생성 (개발 중)
+
+사용자 목표와 원본 명화를 기반으로 개인화된 명화 이미지를 생성하는 기능입니다.
+
+- 퍼블릭 도메인 원본 명화 활용
+- 사용자 목표에 적합한 명화 이미지 생성
+- 명화의 화풍 및 분위기를 고려한 이미지 생성
+- 이미지 생성 작업 접수 및 상태 조회
+- 생성 결과와 도전 생성 과정 연동
+
+---
+
+## 9. 트러블슈팅
+
+### 9.1. Spring Boot와 FastAPI 간 HTTP 요청 본문 누락
+
+**문제 상황**
+
+Spring Boot에서 FastAPI로 JSON 데이터를 전송하는 과정에서 요청 본문이 정상적으로 전달되지 않아 `400 Bad Request` 및 요청 검증 오류가 발생했습니다.
+
+**원인 분석**
+
+- Spring Boot의 HTTP 요청 헤더 및 응답 본문 확인
+- FastAPI에서 Content-Type, Content-Length, Transfer-Encoding 확인
+- 실제 요청 본문의 길이 확인
+- curl을 활용한 독립적인 HTTP 요청 테스트
+- 테스트용 엔드포인트를 활용한 요청 수신 여부 확인
+- Uvicorn의 HTTP 프로토콜 처리 방식 점검
+
+**해결 과정**
+
+Uvicorn의 HTTP 처리 방식을 `h11`로 지정하고 요청 수신 여부를 재검증했습니다.
+
+```
+python -m uvicorn moamu_ai.app:app \
+  --host 127.0.0.1 \
+  --port 8000 \
+  --http h11
+```
+
+**결과**
+
+요청 본문 누락으로 발생하던 검증 오류를 넘어 실제 이미지 조회 및 사진 판정 단계까지 요청이 전달되는 것을 확인했습니다.
+
+이를 통해 HTTP 요청 자체의 문제와 AI 서비스 내부 처리 문제를 분리하여 분석할 수 있었습니다.
+
+<!-- 추가 트러블슈팅은 실제 장애 원인 및 해결 결과를 확인한 후 작성 -->
+
+---
+
+## 10. 테스트 및 검증
+
+### Backend
+
+| 테스트 영역 | 주요 검증 내용 |
+| --- | --- |
+| 회원 및 인증 | 이메일 인증, JWT 처리, 토큰 갱신 |
+| 자유목표 | 목표 분석 결과 처리 및 도전 생성 |
+| 이미지 처리 | 이미지 형식 검증 및 전처리 |
+| 사진 인증 | 인증 접수, 중복 제출, 판정 결과 저장 |
+| 도전 관리 | 회차 마감, 도전 정산 |
+| 보관함 및 미술관 | 작품 조회, 전시 및 숨기기 |
+
+JUnit 5를 활용하여 비즈니스 로직을 검증하며, MySQL Testcontainers를 통해 독립적인 데이터베이스 환경에서 통합 테스트를 수행합니다.
+
+### Frontend
+
+- 자유목표 도전 API의 정상 및 오류 응답 검증
+- 도전 완료 화면 렌더링 검증
+- 퍼즐 조각 획득 상태에 따른 렌더링 검증
+
+### AI Server
+
+- 가짜 모델을 활용한 API 응답 형식 검증
+- 잘못된 모델 응답에 대한 예외 처리 검증
+- 인증 조건 누락 및 중복 검증
+- 프롬프트별 판정 결과 비교
+- AI 평가 지표 계산 검증
+
+<!-- 테스트 실행 결과 및 AI 평가 결과 삽입 -->
+
+---
+
+## 11. 프로젝트 구조
+
+### Repository
+
+```
 moamu/
-├── backend/
-│   ├── .env.example                 # 개인 환경변수 템플릿
-│   ├── gradle/wrapper/               # Gradle Wrapper
-│   ├── src/main/java/com/moamu/
-│   │   ├── BackendApplication.java
-│   │   ├── domain/                   # 기능별 도메인 패키지
-│   │   │   ├── user/                 # 사용자 도메인
-│   │   │   │   ├── controller/       # 사용자 API 컨트롤러
-│   │   │   │   ├── dto/              # 회원가입 요청 DTO
-│   │   │   │   ├── entity/           # 사용자 엔티티
-│   │   │   │   ├── enums/            # 사용자 상태
-│   │   │   │   ├── exception/        # 사용자 도메인 오류 코드
-│   │   │   │   ├── repository/       # JPA·QueryDSL 저장소
-│   │   │   │   └── service/          # 서비스 인터페이스·구현체
-│   │   │   ├── ai/                   # 이하 도메인은 빈 패키지 (구현 전)
-│   │   │   ├── artwork/
-│   │   │   ├── challenge/
-│   │   │   ├── goal/
-│   │   │   ├── media/
-│   │   │   ├── museum/
-│   │   │   ├── puzzle/
-│   │   │   ├── schedule/
-│   │   │   └── verification/
-│   │   └── global/                   # 공통 코드
-│   │       ├── config/               # JPA Auditing·QueryDSL 설정
-│   │       ├── entity/               # 공통 BaseEntity
-│   │       ├── exception/            # 공통 오류 코드·예외 처리
-│   │       ├── response/             # 공통 API 응답
-│   │       └── security/             # 보안 패키지 (구현 전)
-│   ├── src/main/resources/
-│   │   ├── application.yaml          # 공통 JPA·Flyway 설정
-│   │   ├── application-local.yaml    # 로컬 연결·Swagger 설정
-│   │   ├── application-prod.yaml     # 운영 연결 설정
-│   │   └── db/migration/             # Flyway 마이그레이션
-│   │       └── README.md             # SQL 작성 규칙 (도메인 SQL 작성 전)
-│   ├── src/test/
-│   │   ├── java/com/moamu/           # MySQL 컨텍스트·공통 엔티티·예외 처리 테스트
-│   │   └── resources/
-│   │       └── application-test.yaml # 테스트 프로필 설정
-│   ├── build.gradle
-│   ├── settings.gradle
-│   ├── gradlew                       # macOS/Linux용 Gradle 실행 스크립트
-│   ├── gradlew.bat                   # Windows용 Gradle 실행 스크립트
-│   └── README.md                     # 백엔드 구현 규칙
-├── frontend/                        # 초기화 전
+├── backend/          # Spring Boot 백엔드
+├── frontend/         # React 프론트엔드
+├── infra/            # 개발 환경 및 인프라 구성
 └── README.md
+
+moamu-ai/             # 별도 AI 서버 저장소
 ```
 
-위 구조는 현재 소스와 구현 예정인 빈 패키지를 함께 표시합니다. 빈 디렉토리는 Git에 저장되지 않으므로 Clone 후 `frontend/`, 구현 전 도메인 패키지, `global/security/`가 보이지 않아도 정상입니다. 구현할 때 필요한 디렉토리를 생성합니다. 개인 환경 파일과 IDE 설정, 빌드 산출물은 구조에서 생략했습니다.
+### Backend
 
-| 구분 | 구성 |
+Spring Boot 기반으로 도메인별 책임을 분리하여 구성합니다.
+
+- 회원 및 인증
+- 목표 카테고리 및 템플릿
+- 도전 및 회차
+- 사진 인증
+- 작품 및 미술관
+- AI 서비스 연동
+- 공통 설정 및 예외 처리
+
+### Frontend
+
+Atomic Design을 기반으로 재사용 가능한 컴포넌트 구조를 구성합니다.
+
+```
+frontend/
+└── src/
+    ├── api/          # 백엔드 API 연동
+    ├── components/
+    │   ├── atoms/    # 기본 UI 요소
+    │   ├── molecules/# UI 요소 조합
+    │   └── organisms/# 기능 단위 컴포넌트
+    ├── pages/        # 서비스 화면
+    ├── types/        # TypeScript 타입 정의
+    └── utils/        # 공통 유틸리티
+```
+
+### AI Server
+
+FastAPI를 기반으로 API, AI 모델 연동, 프롬프트 및 응답 검증의 책임을 분리합니다.
+
+- 목표 분석 API
+- 사진 인증 API
+- AI Provider 관리
+- 프롬프트 버전 관리
+- 요청 및 응답 스키마
+- 모델 평가 및 검증
+
+---
+
+## 12. 협업 및 개발 환경
+
+### Git Branch Strategy
+
+```
+main
+ └── develop
+      ├── feature/*
+      ├── fix/*
+      └── refactor/*
+```
+
+| 브랜치 | 역할 |
 | --- | --- |
-| 언어·프레임워크 | Java 21, Spring Boot 3.5.16 |
-| 빌드 | Gradle 8.14.6 (Wrapper 포함) |
-| 웹·보안 | Spring Web, Spring Security, Validation |
-| 데이터 접근 | Spring Data JPA, QueryDSL (Jakarta) |
-| DB·마이그레이션 | MySQL 8.4.11, Flyway |
-| API 문서 | springdoc OpenAPI / Swagger UI |
-| 기타 | Lombok, Actuator, Spring Data Redis, JJWT |
-| 테스트 | JUnit 5, Spring Boot Test, Spring Security Test, MySQL Testcontainers |
-
-Redis·JJWT 의존성이 포함되어 있어도 실제 연결과 JWT 인증 구현이 완료된 것은 아닙니다.
-
-## 팀원 로컬 환경 세팅
-
-사용하는 운영체제에 맞춰 **Windows (PowerShell)** 또는 **macOS (zsh / bash)** 명령을 순서대로 실행합니다.
-
-### 1. 필수 프로그램
-
-- JDK 21: `JAVA_HOME`을 JDK 설치 폴더로 지정하고 Java를 `PATH`에 등록합니다.
-- Git
-- Docker Desktop: Linux 컨테이너를 사용할 수 있도록 실행합니다.
-- IntelliJ IDEA 또는 VS Code (Java 개발 확장 설치)
-
-Gradle과 MySQL은 별도 설치하지 않습니다. Gradle은 Wrapper, MySQL은 Docker를 사용합니다.
-
-#### Windows (PowerShell)
-
-```powershell
-java -version
-git --version
-docker version
-```
-
-#### macOS (zsh / bash)
-
-```sh
-java -version
-git --version
-docker version
-```
-
-Java 버전이 21인지, Docker의 Client와 Server 정보가 모두 표시되는지 확인합니다. IDE의 프로젝트 SDK와 Gradle JVM도 Java 21로 맞춥니다.
-
-### 2. 저장소 내려받기
-
-GitHub 저장소 화면의 **Code → HTTPS** 주소를 복사해 아래 자리표시자를 바꿉니다.
-
-#### Windows (PowerShell)
-
-```powershell
-git clone <GitHub에서 복사한 저장소 주소> moamu
-cd moamu/backend
-.\gradlew.bat --version
-```
-
-#### macOS (zsh / bash)
-
-```sh
-git clone <GitHub에서 복사한 저장소 주소> moamu
-cd moamu/backend
-chmod +x gradlew
-./gradlew --version
-```
-
-이후 명령은 모두 `backend/`에서 실행합니다. 최초 Gradle·의존성 다운로드에는 인터넷 연결이 필요합니다.
-
-### 3. 개인 환경변수 파일 생성
-
-#### Windows (PowerShell)
-
-```powershell
-Copy-Item .env.example .env
-notepad .env
-```
-
-#### macOS (zsh / bash)
-
-```sh
-cp .env.example .env
-open -e .env
-```
-
-이미 `.env`가 있다면 복사하지 말고 기존 파일을 수정합니다. 아래 비밀번호 자리표시자를 **본인이 정한 로컬 개발용 비밀번호**로 바꿉니다.
-
-```dotenv
-DB_URL=jdbc:mysql://127.0.0.1:3306/moamu
-DB_USERNAME=
-DB_PASSWORD=개인_로컬_DB_비밀번호
-REDIS_HOST=
-REDIS_PORT=
-JWT_SECRET=
-AI_SERVER_URL=
-TEST_MYSQL_IMAGE=mysql:8.4.11
-```
-
-`.env`는 Git에서 제외되며 팀원마다 따로 관리합니다. Spring Boot는 `.env`를 자동으로 읽지 않습니다.
-
-### 4. 현재 터미널에 환경변수 로딩
-
-사용하는 운영체제에 맞는 코드를 `backend/`에서 실행합니다. 아래 코드는 주석과 빈 값을 건너뛰고 현재 터미널 세션에 값을 등록합니다. `.env` 값은 따옴표 없이 작성합니다. 이 로더는 단순 `KEY=VALUE` 형식용이며 변수 치환과 여러 줄 값은 지원하지 않습니다.
-
-#### Windows (PowerShell)
-
-```powershell
-Get-Content .env -Encoding UTF8 | ForEach-Object {
-    if ($_ -match '^\s*([^#=\s]+)\s*=(.*)$') {
-        $key = $matches[1]
-        $value = $matches[2].Trim()
-        if (-not [string]::IsNullOrWhiteSpace($value)) {
-            [Environment]::SetEnvironmentVariable($key, $value, 'Process')
-        }
-    }
-}
-
-# Redis 준비 전에는 두 변수를 실행 프로세스에 전달하지 않습니다.
-Remove-Item Env:REDIS_HOST, Env:REDIS_PORT -ErrorAction SilentlyContinue
-```
-
-#### macOS (zsh / bash)
-
-```sh
-while IFS= read -r line || [ -n "$line" ]; do
-    case "$line" in
-        *=*) ;;
-        *) continue ;;
-    esac
-    key=$(printf '%s' "${line%%=*}" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')
-    value=$(printf '%s' "${line#*=}" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')
-    case "$key" in
-        ''|[0-9]*|*[!a-zA-Z0-9_]*) continue ;;
-    esac
-    [ -n "$value" ] && export "$key=$value"
-done < .env
-
-# Redis 준비 전에는 두 변수를 실행 프로세스에 전달하지 않습니다.
-unset REDIS_HOST REDIS_PORT
-```
-
-환경변수는 현재 터미널과 여기서 실행한 프로그램에만 적용됩니다. 새 터미널을 열거나 `.env`를 수정하면 다시 로딩합니다. Redis가 준비된 뒤에는 위 `Remove-Item` 또는 `unset`을 생략하고 실제 접속 정보를 등록합니다. 빈 Redis 값을 주입하면 기본값이 적용되지 않을 수 있습니다.
-
-### 5. 개인 Docker MySQL 준비
-
-`/infra/README.md` 참고
-
-### 6. 백엔드 실행
-
-환경변수를 로딩한 터미널에서 실행합니다.
-
-#### Windows (PowerShell)
-
-```powershell
-.\gradlew.bat bootRun --args="--spring.profiles.active=local"
-```
-
-#### macOS (zsh / bash)
-
-```sh
-./gradlew bootRun --args="--spring.profiles.active=local"
-```
-
-`Started BackendApplication` 로그가 나타나면 시작된 것입니다. 기본 포트는 8080이며 `Ctrl+C`로 종료합니다.
-
-- Swagger UI: http://localhost:8080/swagger-ui/index.html
-- OpenAPI JSON: http://localhost:8080/v3/api-docs
-
-현재 기본 인증 계정은 `user`이고, 비밀번호는 시작 로그의 `Using generated security password`에 표시됩니다. 서버 재시작 시 바뀝니다. 로그인 화면이나 401 응답은 기본 보안 설정에 따른 동작입니다. 아직 비즈니스 API가 없어 `/`는 API 확인 경로로 사용하지 않습니다.
-
-IDE에서 직접 실행한다면 Java 21을 선택하고, 실행 구성에 `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `SPRING_PROFILES_ACTIVE=local`을 등록합니다. Redis 변수는 준비 전까지 생략합니다. IDE의 `.env` 로딩 기능을 사용한다면 빈 Redis 값이 주입되지 않도록 확인합니다.
-
-#### VS Code에서 실행
-
-저장소 루트 `moamu/`를 VS Code로 열고 권장 확장인 **Extension Pack for Java**를 설치합니다. Java 실행 환경은 각자의 PC에서 JDK 21로 설정합니다.
-
-1. `backend/.env.example`을 `backend/.env`로 복사하고 본인 MySQL의 포트·계정·비밀번호를 입력합니다. 이미 파일이 있다면 기존 파일을 수정합니다.
-2. Redis가 준비되지 않았다면 `.env`의 `REDIS_HOST`, `REDIS_PORT` 항목은 삭제하거나 `#`으로 주석 처리합니다. 빈 값으로 전달하지 않습니다.
-3. Docker MySQL을 실행한 뒤 **실행 및 디버그**에서 **MOAMU Backend (local)**을 선택하고 `F5`를 누릅니다. 디버깅 없이 실행하려면 `Ctrl+F5`를 누릅니다.
-
-공유된 `.vscode/launch.json`이 `local` 프로필을 지정하고 `backend/.env`를 읽어 서버에 전달하므로 PowerShell 환경변수 로딩은 필요하지 않습니다. 이 설정은 VS Code 실행 구성에만 적용되며, 터미널에서 `bootRun`을 직접 실행할 때는 위 환경변수 로딩 과정이 필요합니다. 서버 시작 시 Flyway가 연결한 DB에 미적용 마이그레이션을 적용합니다.
-
-Git에는 `.vscode/launch.json`, `.vscode/extensions.json`, `.env.example`을 공유합니다. 개인 `.env`와 JDK 설치 경로 등 개인 VS Code 설정은 공유하지 않습니다.
-
-### 7. 빌드와 테스트
-
-#### Windows (PowerShell)
-
-```powershell
-.\gradlew.bat clean build
-```
-
-#### macOS (zsh / bash)
-
-```sh
-./gradlew clean build
-```
-
-Docker가 실행 중이어야 합니다. 테스트는 `test` 프로필과 MySQL Testcontainers로 별도 임시 DB를 만들며, 개인 개발 DB 접속 정보를 사용하지 않습니다. 처음 실행하면 MySQL 이미지 다운로드로 시간이 걸릴 수 있습니다.
-
-#### Windows (PowerShell)
-
-```powershell
-# 테스트만 실행
-.\gradlew.bat test
-
-# Docker 없이 컴파일·패키징만 확인 (테스트 검증 제외)
-.\gradlew.bat build -x test
-```
-
-#### macOS (zsh / bash)
-
-```sh
-# 테스트만 실행
-./gradlew test
-
-# Docker 없이 컴파일·패키징만 확인 (테스트 검증 제외)
-./gradlew build -x test
-```
-
-테스트 보고서: `backend/build/reports/tests/test/index.html`
-
-macOS에서 실행 권한 오류가 발생하면 `backend/`에서 `chmod +x gradlew`를 실행합니다. 환경변수는 IDE 실행 구성 또는 4절의 운영체제별 로더로 등록합니다.
-
-## 자주 발생하는 문제
-
-| 증상 | 확인할 내용 |
+| main | 안정적인 서비스 버전 관리 |
+| develop | 개발 기능 통합 |
+| feature/* | 신규 기능 개발 |
+| fix/* | 오류 수정 |
+| refactor/* | 코드 구조 개선 |
+- develop 브랜치 직접 Push 제한
+- Pull Request 기반 코드 리뷰 및 병합
+- Squash Merge를 통한 기능 단위 커밋 관리
+- Conventional Commits 기반 커밋 메시지 작성
+
+### Commit Convention
+
+| Prefix | 설명 |
 | --- | --- |
-| Java / Gradle JVM 버전 오류 | `JAVA_HOME`, Java 버전, IDE SDK·Gradle JVM이 모두 Java 21인지 확인 |
-| `DB_URL` 관련 오류 | `.env` 생성만으로는 로딩되지 않음. 같은 터미널에서 환경변수 로더 실행 |
-| MySQL 연결 거부 | Docker 실행, 컨테이너 상태, 초기화 완료 여부, 호스트 포트와 DB URL 확인 |
-| `Access denied` / DB 없음 | DB 계정·비밀번호·DB 이름과 기존 볼륨의 초기 설정 확인 |
-| Redis 포트 변환 오류 | 빈 `REDIS_PORT` 주입 여부 확인 후 Redis 환경변수 제거 |
-| 8080 포트 사용 중 | 기존 서버 종료 또는 `--args="--spring.profiles.active=local --server.port=8081"`로 실행 |
-| 테스트가 Docker를 찾지 못함 | Docker Desktop 실행 및 Linux 컨테이너 모드 확인 |
-| Swagger 로그인 요구 / 401 | 시작 로그의 임시 비밀번호로 기본 인증 사용 |
+| feat | 신규 기능 추가 |
+| fix | 버그 수정 |
+| refactor | 코드 리팩토링 |
+| docs | 문서 수정 |
+| test | 테스트 코드 추가 및 수정 |
+| chore | 설정 및 기타 작업 |
+| style | 코드 스타일 수정 |
 
-## 기능 개발과 DB 변경
+### 개발 환경 관리
 
-도메인은 `user`, `goal`, `challenge`, `schedule`, `verification`, `media`, `ai`, `artwork`, `puzzle`, `museum`으로 나눌 예정입니다. 기능별 담당자는 백엔드와 프론트엔드를 함께 구현합니다. 프론트엔드 초기화 방식과 실행 명령은 프로젝트가 구성되면 추가합니다.
+- Docker Compose를 활용한 MySQL 및 Redis 로컬 환경 구성
+- Flyway 기반 데이터베이스 스키마 변경 이력 관리
+- Terraform으로 AWS VPC, 퍼블릭·프라이빗 서브넷, Route 53, ACM, ALB, ECS Fargate, ECR, RDS, ElastiCache, Secrets Manager와 CloudWatch를 관리
+- Terraform state와 plan 파일, 개인 `terraform.tfvars`, API 키 및 비밀번호는 Git에 올리지 않음
+- 환경 변수를 통한 민감 정보 및 외부 서비스 설정 관리
 
-ERD 확정 후 엔티티를 추가할 때 `backend/src/main/resources/db/migration/`에 `V1__설명.sql` 형식의 Flyway SQL도 함께 작성합니다. 적용된 SQL은 수정하지 않고 다음 버전을 추가합니다. 테이블 변경은 Flyway로 관리하고 JPA의 `ddl-auto: validate`로 구조를 검증합니다. 현재 도메인 테이블 SQL은 없습니다.
+---
 
-공통 API 응답·예외 처리와 프로필 상세 규칙은 [백엔드 README](backend/README.md)를 참고합니다.
+## 13. 로컬 실행 방법
 
-## GitHub 공유
+### 사전 요구사항
 
-소스 코드, 설정 템플릿, Gradle Wrapper, 마이그레이션과 문서를 공유합니다. 개인 `.env`, IDE 설정, `build/`, `.gradle/`은 Git에서 제외됩니다. 비밀번호와 API Key를 추적되는 YAML·소스·문서에 작성하지 않습니다.
+- Java 21
+- Node.js 및 npm
+- Python
+- Docker 및 Docker Compose
+- AWS S3 접근 권한
+- AI 모델 사용을 위한 환경 설정
+- 이메일 인증을 위한 SMTP 설정
 
-1차 MVP에서는 사전 등록된 목표(GoalTemplate)와 준비된 작품을 사용할 예정입니다. 사진 인증 AI 연동과 작품 조각 공개 기능은 추후 개발합니다.
+### 13.1. 프로젝트 다운로드
+
+팀 저장소의 `moamu` 및 `moamu-ai` 프로젝트를 Clone합니다.
+
+<!-- 실제 GitHub Clone 명령어 추가 -->
+
+### 13.2. 데이터베이스 실행
+
+`infra/`의 인프라 실행 안내에 따라 Docker Compose로 MySQL과 Redis를 실행합니다.
+
+도전 카탈로그 및 기본 작품 데이터를 사용하려면 초기 시드 데이터를 적용합니다.
+
+### 13.3. Backend 실행
+
+`backend/.env.example`을 참고하여 환경 변수를 설정합니다.
+
+```
+cd backend
+
+./gradlew bootRun --args='--spring.profiles.active=local'
+```
+
+Windows 환경에서는 다음 명령어를 사용할 수 있습니다.
+
+```
+gradlew.bat bootRun --args="--spring.profiles.active=local"
+```
+
+### 13.4. Frontend 실행
+
+```
+cd frontend
+
+npm install
+npm run dev
+```
+
+Vite 개발 서버의 `/api` 요청은 백엔드 서버로 전달됩니다.
+
+### 13.5. AI Server 실행
+
+```
+cd moamu-ai
+
+python -m venv .venv
+```
+
+가상 환경 활성화 후 의존성을 설치합니다.
+
+```
+pip install -e ".[dev]"
+```
+
+환경 변수를 설정하고 FastAPI 서버를 실행합니다.
+
+```
+python -m uvicorn moamu_ai.app:app \
+  --host 127.0.0.1 \
+  --port 8000 \
+  --http h11
+```
+
+백엔드의 `AI_SERVER_URL`을 AI 서버 주소와 일치하도록 설정합니다.
+
+AI 서버의 상세 설정은 `moamu-ai` 저장소의 README를 참고합니다.
+
+### 로컬 서비스 주소
+
+| 서비스 | 주소 |
+| --- | --- |
+| Frontend | http://localhost:5173 |
+| Backend | http://localhost:8080 |
+| Swagger UI | http://localhost:8080/swagger-ui/index.html |
+| AI Server | http://localhost:8000 |
+| FastAPI Docs | http://localhost:8000/docs |
+| MySQL | localhost:3306 |
+| Redis | localhost:6379 |
+
+---
+
+## 14. 개발 진행 현황 및 향후 개선 사항
+
+### 1차 MVP — 기본 습관 도전 서비스
+
+- [x]  이메일 인증 및 회원가입
+- [x]  JWT 기반 로그인 및 로그아웃
+- [x]  기본 목표 기반 도전 생성
+- [x]  오늘의 도전 및 회차 상세 조회
+- [x]  AI 사진 인증
+- [x]  명화 퍼즐 및 도전 정산
+- [x]  보관함 및 내 미술관
+
+### 2차 MVP — 자유목표 및 AI 분석
+
+- [x]  사용자 자유목표 입력
+- [x]  AI 기반 목표 분석
+- [x]  기존 카테고리 및 목표 템플릿 활용
+- [x]  사진 인증 가능 여부 판단
+- [x]  인증 조건 및 촬영 가이드 제공
+- [x]  대안 목표 추천
+- [x]  Redis 기반 분석 결과 관리
+
+### 3차 MVP — AI 맞춤형 명화 생성
+
+- [x]  사용자 목표 기반 AI 명화 생성
+- [x]  비동기 이미지 생성 작업 관리
+- [x]  이미지 생성 상태 조회 및 재시도
+- [x]  AI 생성 명화와 도전 생성 연동
+- [x]  도전 시작일 및 종료일 자유 지정
+
+### 향후 개선 사항
+
+- [x]  프로필 수정 API 연동
+- [x]  비밀번호 재설정 API 연동
+- [x]  회원 탈퇴 API 연동
+- [x]  사진 판정 작업 자동 재시도
+- [x]  서버 재시작 이후 미완료 AI 작업 복구
+- [x]  AI 모델 및 프롬프트별 정확도 개선
+- [x]  AI 호출 비용 및 응답 시간 최적화
+
+---
+
+**MOAMU — 매일의 작은 실천이 하나의 작품이 되는 순간.**
