@@ -1,0 +1,93 @@
+name: Deploy cloud to EC2
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: moamu-cloud-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      AWS_REGION: ap-northeast-2
+      EC2_INSTANCE_ID: i-0c23b94ecc5c4d706
+    steps:
+      - name: Check out application
+        uses: actions/checkout@v4
+
+      - name: Check out AI develop
+        uses: actions/checkout@v4
+        with:
+          repository: team-moamu/moamu-ai
+          ref: develop
+          token: ${{ secrets.AI_REPO_READ_TOKEN }}
+          path: moamu-ai
+          persist-credentials: false
+
+      - name: Record AI source revision
+        id: ai_source
+        run: echo "sha=$(git -C moamu-ai rev-parse --short=12 HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Configure AWS credentials with OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Log in to ECR
+        id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Set up ARM64 build
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build and push web
+        id: web
+        uses: docker/build-push-action@v6
+        with:
+          context: ./frontend
+          file: ./frontend/Dockerfile
+          platforms: linux/arm64
+          push: true
+          tags: ${{ steps.ecr.outputs.registry }}/moamu-prod-web:master-${{ github.sha }}
+
+      - name: Build and push API
+        id: api
+        uses: docker/build-push-action@v6
+        with:
+          context: ./backend
+          file: ./backend/Dockerfile
+          platforms: linux/arm64
+          push: true
+          tags: ${{ steps.ecr.outputs.registry }}/moamu-prod-api:master-${{ github.sha }}
+
+      - name: Build and push AI
+        id: ai
+        uses: docker/build-push-action@v6
+        with:
+          context: ./moamu-ai
+          file: ./moamu-ai/Dockerfile
+          platforms: linux/arm64
+          push: true
+          tags: ${{ steps.ecr.outputs.registry }}/moamu-prod-ai:develop-${{ steps.ai_source.outputs.sha }}-master-${{ github.sha }}
+
+      - name: Deploy immutable images through Session Manager
+        env:
+          ECR_REGISTRY: ${{ steps.ecr.outputs.registry }}
+          WEB_DIGEST: ${{ steps.web.outputs.digest }}
+          API_DIGEST: ${{ steps.api.outputs.digest }}
+          AI_DIGEST: ${{ steps.ai.outputs.digest }}
+        run: |
+          python3 .github/scripts/deploy-cloud.py
