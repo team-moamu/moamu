@@ -51,6 +51,13 @@ export async function submitVerificationImage(
     signal,
   }, accessToken)
 
+  if (response.status === 413) {
+    throw new MediaVerificationError(
+      '사진 업로드 용량 제한을 초과했습니다. 10MB 이하의 사진을 선택해 주세요.',
+      'IMAGE_TOO_LARGE',
+    )
+  }
+
   // 접수 상태를 받은 뒤 결과 조회 API로 완료 여부를 확인
   const body: ApiResponse<VerificationProgress> | null =
     await response.json().catch(() => null)

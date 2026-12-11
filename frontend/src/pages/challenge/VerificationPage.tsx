@@ -29,7 +29,7 @@ export function VerificationPage({ accessToken }: VerificationPageProps) {
   const submitController = useRef<AbortController | null>(null)
   const submissionKey = useRef<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
-  const [submitError, setSubmitError] = useState<string | null>(null)
+  const [submitError, setSubmitError] = useState<{ message: string; imageTooLarge: boolean } | null>(null)
   const [refreshError, setRefreshError] = useState<string | null>(null)
   const [result, setResult] = useState<VerificationSubmitResponse | null>(null)
 
@@ -103,7 +103,7 @@ export function VerificationPage({ accessToken }: VerificationPageProps) {
       return
     }
     // 진행 중인 요청이 있으면 중복 제출 방지
-    if (!challenge || submitController.current) return
+    if (!challenge || submitController.current || submitError?.imageTooLarge) return
     const controller = new AbortController()
     submitController.current = controller
     // 응답 유실 후 재전송할 때 같은 인증으로 처리되도록 키 유지
@@ -112,6 +112,7 @@ export function VerificationPage({ accessToken }: VerificationPageProps) {
     setSubmitError(null)
     setRefreshError(null)
     let completedResponse: VerificationSubmitResponse | null = null
+    let imageTooLarge = false
     try {
       // 접수 후 워커가 AI를 호출하며, 완료될 때까지 결과를 조회
       const response = await submitVerificationImage(image, challenge.scheduleId,
@@ -122,7 +123,11 @@ export function VerificationPage({ accessToken }: VerificationPageProps) {
       }
     } catch (err) {
       if (!controller.signal.aborted) {
-        setSubmitError(err instanceof Error ? err.message : '인증 요청에 실패했습니다.')
+        imageTooLarge = err instanceof MediaVerificationError && err.code === 'IMAGE_TOO_LARGE'
+        setSubmitError({
+          message: err instanceof Error ? err.message : '인증 요청에 실패했습니다.',
+          imageTooLarge,
+        })
         // 기술 오류로 종료된 작업은 새 키로 제출. 단순 통신 오류는 기존 키 유지
         if (err instanceof MediaVerificationError && err.code === 'AI_TECHNICAL_ERROR') {
           submissionKey.current = null
@@ -130,7 +135,7 @@ export function VerificationPage({ accessToken }: VerificationPageProps) {
       }
     } finally {
       // 제출 응답에 시도 횟수가 없으므로 최신 회차 정보를 다시 조회
-      if (!controller.signal.aborted) {
+      if (!controller.signal.aborted && !imageTooLarge) {
         try {
           const updated = await getChallengeVerification(challenge.challengeId, challenge.scheduleId,
             controller.signal, accessToken)
@@ -190,7 +195,7 @@ export function VerificationPage({ accessToken }: VerificationPageProps) {
         </div>
 
         {/* 인증 사진 */}
-        {submitError && <StatusMessage message={submitError} />}
+        {submitError && <StatusMessage message={submitError.message} />}
         {refreshError && <StatusMessage message={refreshError} />}
         {result && (
           <section className="rounded-md border border-[#E4C9A4] bg-[#FFF8ED] p-4">
@@ -238,7 +243,7 @@ export function VerificationPage({ accessToken }: VerificationPageProps) {
 
       {/* 하단 인증 버튼 */}
       <div className="mt-auto pb-2 pt-6">
-        <SuccessButton onClick={handleVerification} disabled={submitting || !image || !!refreshError || (remainingAttempts === 0 && !submitError)
+        <SuccessButton onClick={handleVerification} disabled={submitting || !image || !!refreshError || submitError?.imageTooLarge || (remainingAttempts === 0 && !submitError)
           || result?.status === 'SUCCESS' || result?.status === 'REVIEW_REQUIRED' || result?.status === 'FAILED'}>
           인증하기
         </SuccessButton>
