@@ -61,4 +61,6 @@ GitHub Environment가 `production`일 때 OIDC subject가 Environment 형식으�
 
 EC2에는 Docker Compose, AWS CLI, ECR 읽기 가능한 인스턴스 역할, `/opt/moamu/compose.yaml`, 그리고 기존 환경 파일 3개가 있어야 합니다. 현재 운영 중인 EC2의 값은 workflow에 반영되어 있습니다. EC2를 교체하면 `EC2_INSTANCE_ID`도 갱신해야 합니다.
 
-`master`가 현재 `develop`의 Dockerfile 및 Nginx 설정을 포함한 뒤 처음 배포할 수 있습니다. 현재 배포 중인 Compose 파일의 서비스 이름은 `web`, `api`, `ai`여야 합니다.
+`master`가 현재 `develop`의 Dockerfile을 포함한 뒤 처음 배포할 수 있습니다. 현재 배포 중인 Compose 파일의 서비스 이름은 `web`, `api`, `ai`여야 합니다.
+
+현재 `develop`의 `frontend/nginx.conf`는 `/api/`와 `/health` 블록이 `server` 바깥에 있습니다. 웹 이미지를 빌드하기 전 이 구성을 별도로 수정해야 합니다. EC2 Compose에서는 API 프록시 대상도 `127.0.0.1:8080`이 아닌 `api:8080`이어야 합니다.
