@@ -25,12 +25,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Check out AI develop
-        uses: actions/checkout@v4
-        with:
-          repository: team-moamu/moamu-ai
-          ref: develop
-          path: moamu-ai
-          persist-credentials: false
+        run: git clone --depth 1 --branch develop https://github.com/team-moamu/moamu-ai.git moamu-ai
 
       - name: Record AI source revision
         id: ai_source
