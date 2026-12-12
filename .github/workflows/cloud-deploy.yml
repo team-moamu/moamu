@@ -29,7 +29,6 @@ jobs:
         with:
           repository: team-moamu/moamu-ai
           ref: develop
-          token: ${{ secrets.AI_REPO_READ_TOKEN }}
           path: moamu-ai
           persist-credentials: false
 

@@ -6,7 +6,7 @@
 
 1. `team-moamu/moamu`의 `production` Environment를 만듭니다. 배포 전 수동 승인이 필요하면 이 Environment에 required reviewer를 지정합니다.
 2. Environment variable `AWS_DEPLOY_ROLE_ARN`에 아래 IAM 역할 ARN을 넣습니다.
-3. Environment secret `AI_REPO_READ_TOKEN`에 `team-moamu/moamu-ai`를 읽을 수 있는 fine-grained GitHub token을 넣습니다. 공개 저장소라면 workflow의 `token` 줄을 제거할 수 있습니다.
+3. AI 저장소 `team-moamu/moamu-ai`는 공개 저장소이므로 별도 읽기 토큰이 필요하지 않습니다.
 4. `master` 보호 규칙에서 이 workflow를 필수 검사로 지정하지 않습니다. 이 workflow는 merge 후 실행됩니다.
 
 ## AWS IAM 설정
