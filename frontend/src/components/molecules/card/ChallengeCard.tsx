@@ -2,7 +2,7 @@ import { BlurImage } from '../../atoms/image/BlurImage'
 import { Text } from '../../atoms/typography/Text'
 import { SubText } from '../../atoms/typography/SubText'
 import { Badge } from '../../atoms/badge/Badge'
-import { SuccessButton } from '../../atoms/button/successButton'
+import { SuccessButton } from '../../atoms/button/SuccessButton'
 import { Icon } from '../../atoms/icon/Icon'
 
 type ChallengeCardProps = {
@@ -10,6 +10,7 @@ type ChallengeCardProps = {
   scheduleId: number
   challengeTitle: string
   imageUrl: string
+  imageAlreadyBlurred?: boolean
   dayNo: number
   durationDays: number
   attemptCount: number
@@ -25,6 +26,7 @@ export function ChallengeCard({
   scheduleId,
   challengeTitle,
   imageUrl,
+  imageAlreadyBlurred,
   dayNo,
   durationDays,
   attemptCount,
@@ -47,12 +49,13 @@ export function ChallengeCard({
             onClick?.()
           }
         }}
-        className="rounded-md p-4 shadow-sm card bg-[#fff8ed]"
+        className="rounded-md p-4 shadow-sm card"
       >
       <div className="flex gap-4">
         <BlurImage
           src={imageUrl}
           alt={challengeTitle}
+          alreadyBlurred={imageAlreadyBlurred}
         />
 
         <div className="flex flex-1 flex-col gap-2">
@@ -81,12 +84,13 @@ export function ChallengeCard({
         <SuccessButton
           icon="camera"
           disabled={status === 'success' || status === 'fail'}
+          disabledTone={status === 'success' ? 'blue' : 'neutral'}
           onClick={(e) => {
             e.stopPropagation()
             onVerify(challengeId, scheduleId)
           }}
         >
-          인증 완료
+          {status === 'retry' ? '재인증하기' : '인증 완료'}
         </SuccessButton>
       </div>
     </div>

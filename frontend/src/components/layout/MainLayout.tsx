@@ -5,13 +5,13 @@ import { BackHeader } from './header/BackHeader'
 import { TitleHeader } from './header/TitleHeader'
 import { LoginHeader } from './header/LoginHeader'
 import { BottomNavigation } from './navigation/BottomNavigation'
-import '../../styles/font.css'
 
 interface MainLayoutProps {
   headerType?: 'main' | 'back' | 'title' | 'login'
   title?: string
   showBottomNav?: boolean
   background?: 'white' | 'transparent'
+  profilePhotoUrl?: string | null
 }
 
 export function MainLayout({
@@ -19,6 +19,7 @@ export function MainLayout({
   title = '',
   showBottomNav = false,
   background = 'transparent',
+  profilePhotoUrl,
 }: MainLayoutProps) {
   // 동적 헤더 제목
   const [pageTitle, setPageTitle] = useState('')
@@ -32,7 +33,7 @@ export function MainLayout({
       case 'login':
         return <LoginHeader />
       default:
-        return <MainHeader />
+        return <MainHeader profilePhotoUrl={profilePhotoUrl} />
     }
   }
 
@@ -42,7 +43,7 @@ export function MainLayout({
 
       <main
         className={`
-          m-0 flex-1
+          m-0 flex flex-1 flex-col
           ${showBottomNav ? 'pb-28' : ''}
           ${background === 'white' ? 'bg-white' : ''}
         `}

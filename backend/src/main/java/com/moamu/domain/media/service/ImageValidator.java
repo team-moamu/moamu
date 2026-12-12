@@ -5,14 +5,13 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import java.util.Locale;
 import javax.imageio.ImageIO;
 import org.springframework.web.multipart.MultipartFile;
 import com.moamu.domain.media.exception.MediaErrorCode;
 import com.moamu.global.exception.BusinessException;
+import com.moamu.global.util.Sha256;
 
 // 사진 검증 규칙
 final class ImageValidator {
@@ -20,7 +19,7 @@ final class ImageValidator {
 
     // 업로드 이미지의 크기와 형식을 검증하고 SHA-256 해시를 계산
     ValidatedImage validate(MultipartFile image) {
-        
+
         // 1. 빈 파일인지 확인
         if (image == null || image.isEmpty()) {
             throw new BusinessException(MediaErrorCode.IMAGE_REQUIRED);
@@ -41,17 +40,23 @@ final class ImageValidator {
 
         if (bytes.length == 0 || bytes.length > MAX_FILE_SIZE) {
             throw new BusinessException(bytes.length == 0
-                    ? MediaErrorCode.IMAGE_REQUIRED : MediaErrorCode.IMAGE_TOO_LARGE);
+                    ? MediaErrorCode.IMAGE_REQUIRED
+                    : MediaErrorCode.IMAGE_TOO_LARGE);
         }
 
         // 3. 지원하는 형식과 실제 이미지인지 검증
         String extension = getExtension(image.getOriginalFilename());
+        // 해시는 변환 전 원본 기준
+        // HEIC/HEIF는 픽셀로만 읽고 최종 저장 형식을 JPEG로 지정
+        String fileHash = calculateHash(bytes);
+        if (extension.equals("heic") || extension.equals("heif")) {
+            BufferedImage decoded = new HeifConverter().read(bytes);
+            return new ValidatedImage(bytes, "jpg", "image/jpeg", fileHash, decoded);
+        }
         String contentType = validateImage(bytes, extension);
 
-        // 4. SHA-256 파일 해시 계산
-        String fileHash = calculateHash(bytes);
-
-        return new ValidatedImage(bytes, extension, contentType, fileHash);
+        // 4. 처리할 이미지 데이터와 원본 해시 반환
+        return new ValidatedImage(bytes, extension, contentType, fileHash, null);
     }
 
     // 파일 확장자 확인
@@ -74,11 +79,12 @@ final class ImageValidator {
         String extension = originalFilename.substring(dotIndex + 1)
                 .toLowerCase(Locale.ROOT);
 
-        // 5. 지원하는 확장자만 허용하고 jpg/jpeg는 jpg로 통일        
+        // 5. 지원하는 확장자만 허용하고 jpg/jpeg는 jpg로 통일
         return switch (extension) {
             case "jpg", "jpeg" -> "jpg";
             case "png" -> "png";
             case "webp" -> "webp";
+            case "heic", "heif" -> extension;
             default -> throw new BusinessException(MediaErrorCode.UNSUPPORTED_IMAGE_FORMAT);
         };
     }
@@ -88,8 +94,7 @@ final class ImageValidator {
 
         // 1. 바이트 배열을 이미지 입력 스트림으로 변환
         try (var input = ImageIO.createImageInputStream(
-                new ByteArrayInputStream(bytes)
-        )) {
+                new ByteArrayInputStream(bytes))) {
             if (input == null) {
                 throw new BusinessException(MediaErrorCode.INVALID_IMAGE);
             }
@@ -125,10 +130,9 @@ final class ImageValidator {
                 int width = reader.getWidth(0);
                 int height = reader.getHeight(0);
 
-                // 3. 과도한 메모리 사용 방지를 위해 최대 2,000만 픽셀로 제한
-                if (width <= 0 || height <= 0
-                        || (long) width * height > 20_000_000L) {
-                    throw new BusinessException(MediaErrorCode.IMAGE_RESOLUTION_TOO_LARGE);
+                // 3. 이미지의 가로, 세로가 유효한지 확인
+                if (width <= 0 || height <= 0) {
+                    throw new BusinessException(MediaErrorCode.INVALID_IMAGE);
                 }
 
                 // 4. 실제 디코딩을 통해 이미지 데이터 유효성 검증
@@ -150,13 +154,16 @@ final class ImageValidator {
 
     // 동일 파일 확인용 SHA-256 해시 계산
     private String calculateHash(byte[] bytes) {
-        try {
-            MessageDigest digest = MessageDigest.getInstance("SHA-256");
-            return HexFormat.of().formatHex(digest.digest(bytes));
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException("SHA-256을 사용할 수 없습니다.", e);
-        }
+        return HexFormat.of().formatHex(Sha256.newDigest().digest(bytes));
     }
 
-    record ValidatedImage(byte[] bytes, String extension, String contentType, String fileHash) {}
+    // 검증된 이미지 정보와 디코딩 결과
+    record ValidatedImage(byte[] bytes, String extension, String contentType, String fileHash,
+            BufferedImage decodedImage) implements AutoCloseable {
+        @Override
+        public void close() {
+            if (decodedImage != null)
+                decodedImage.flush();
+        }
+    }
 }

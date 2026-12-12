@@ -1,4 +1,4 @@
-import type { ScheduleStatus } from "./schedule"
+import type { ScheduleStatus } from "./Schedule"
 
 // 도전 전체 완료 결과. 일일 인증 성공 응답과 구분
 export type ChallengeCompletionResponse = {
@@ -59,6 +59,7 @@ export type ChallengeVerificationResponse = {
 
 // 오늘의 도전 목표 조회
 export type TodayChallengeResponse = {
+  artworkPreviewUrl: string | null
   challengeStatus: 'READY' | 'IN_PROGRESS' | 'SETTLING' | 'COMPLETED' | 'STOPPED'
   goalTemplateId: number
   challengeId: number
@@ -93,5 +94,5 @@ export type ChallengeDetailResponse = {
 export interface ChallengeCreateRequest {
   goalTemplateId: number
   startDate: string
-  durationDays: number
+  endDate: string
 }
