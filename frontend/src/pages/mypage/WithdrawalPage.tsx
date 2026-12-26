@@ -60,7 +60,7 @@ export function WithdrawalPage() {
           type="button"
           disabled={!agreed}
           onClick={() => navigate('/mypage/withdrawal/confirm')}
-          className="button button--primary button--full h-[52px]"
+          className="button button--danger button--full h-[52px]"
         >
           회원 탈퇴
         </button>
