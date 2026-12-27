@@ -83,7 +83,7 @@ export function WithdrawalConfirmPage() {
         <button
           type="submit"
           disabled={!canSubmit}
-          className="button button--primary button--full h-[52px]"
+          className="button button--danger button--full h-[52px]"
         >
           {isSubmitting ? '탈퇴 처리 중…' : '회원 탈퇴'}
         </button>

@@ -173,6 +173,9 @@ public class UserServiceImpl implements UserService {
 				|| !passwordEncoder.matches(currentPassword, user.getPassword())) {
 			throw new BusinessException(UserErrorCode.INVALID_CURRENT_PASSWORD);
 		}
+		if (passwordEncoder.matches(newPassword, user.getPassword())) {
+			throw new BusinessException(UserErrorCode.SAME_AS_CURRENT_PASSWORD);
+		}
 
 		user.changePassword(passwordEncoder.encode(newPassword));
 	}
