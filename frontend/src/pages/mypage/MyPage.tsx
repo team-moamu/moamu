@@ -1,6 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import defaultProfileMu from '../../assets/images/default_profile_mu.png'
+import { logout } from '../../api/AuthApi'
+import { clearAccessToken } from '../../auth/AuthStorage'
 
 const activityCounts = [
   { label: '진행 중', count: 2 },
@@ -19,6 +21,27 @@ type MyPageProps = {
 export function MyPage({ nickname, email, profilePhotoUrl }: MyPageProps) {
   const location = useLocation()
   const navigate = useNavigate()
+  const logoutInProgress = useRef(false)
+  const [isLoggingOut, setIsLoggingOut] = useState(false)
+  const [logoutError, setLogoutError] = useState('')
+
+  async function handleLogout() {
+    if (logoutInProgress.current) return
+
+    logoutInProgress.current = true
+    setIsLoggingOut(true)
+    setLogoutError('')
+
+    try {
+      await logout()
+      clearAccessToken()
+      window.location.replace('/login')
+    } catch {
+      setLogoutError('로그아웃하지 못했어요. 잠시 후 다시 시도해 주세요.')
+      logoutInProgress.current = false
+      setIsLoggingOut(false)
+    }
+  }
   const [showSavedMessage, setShowSavedMessage] = useState(
     location.state?.profileSaved === true,
   )
@@ -114,6 +137,22 @@ export function MyPage({ nickname, email, profilePhotoUrl }: MyPageProps) {
           </li>
         </ul>
       </section>
+      <div className="text-center">
+        <button
+          type="button"
+          disabled={isLoggingOut}
+          onClick={() => void handleLogout()}
+          className="py-3 text-sm text-neutral-400 underline underline-offset-4 disabled:opacity-50"
+        >
+          {isLoggingOut ? '로그아웃 중…' : '로그아웃'}
+        </button>
+
+        {logoutError && (
+          <p role="alert" className="mt-2 text-sm text-[var(--color-error)]">
+            {logoutError}
+          </p>
+        )}
+      </div>
       {showSavedMessage && (
         <div className="pointer-events-none fixed inset-x-0 bottom-28 z-40 mx-auto w-full max-w-[430px] px-6">
           <p
