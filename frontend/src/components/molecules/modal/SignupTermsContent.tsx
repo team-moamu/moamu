@@ -6,7 +6,15 @@ function renderEmphasis(text: string) {
   )
 }
 
-export function SignupTermsContent({ title }: { title: (typeof signupTerms)[number]['title'] }) {
+interface SignupTermsContentProps {
+  title: (typeof signupTerms)[number]['title']
+  readOnly?: boolean
+}
+
+export function SignupTermsContent({
+  title,
+  readOnly = false,
+}: SignupTermsContentProps) {
   switch (title) {
     case '서비스 이용약관':
       return (
@@ -57,8 +65,11 @@ export function SignupTermsContent({ title }: { title: (typeof signupTerms)[numb
             </tbody>
           </table>
           <p><strong>동의를 거부할 권리가 있습니다.</strong> 다만 위 항목은 이메일 인증과 계정 생성에 필요하므로, 동의하지 않으면 회원가입이 제한됩니다.</p>
-          <p>☐ <strong>[필수] 개인정보 수집·이용에 동의합니다.</strong></p>
-        </>
+          {!readOnly && (
+            <p>
+              ☐ <strong>[필수] 개인정보 수집·이용에 동의합니다.</strong>
+            </p>
+          )}        </>
       )
     case '마케팅 정보 수신':
       return (

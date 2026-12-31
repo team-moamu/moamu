@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router'
 import defaultProfileMu from '../../assets/images/default_profile_mu.png'
 import { logout } from '../../api/AuthApi'
 import { clearAccessToken } from '../../auth/AuthStorage'
+import { MyPageTermsModal } from '../../components/molecules/modal/MyPageTermsModal'
 
 const activityCounts = [
   { label: '진행 중', count: 2 },
@@ -21,6 +22,7 @@ type MyPageProps = {
 export function MyPage({ nickname, email, profilePhotoUrl }: MyPageProps) {
   const location = useLocation()
   const navigate = useNavigate()
+  const [isTermsOpen, setIsTermsOpen] = useState(false)
   const logoutInProgress = useRef(false)
   const [isLoggingOut, setIsLoggingOut] = useState(false)
   const [logoutError, setLogoutError] = useState('')
@@ -125,15 +127,22 @@ export function MyPage({ nickname, email, profilePhotoUrl }: MyPageProps) {
           <li>
             <Link
               to="/mypage/account-security"
-              className="flex w-full items-center justify-between px-5 py-4 text-sm font-medium"
+              className="flex w-full items-center justify-between px-5 py-4 text-sm font-medium text-[var(--color-text)]"
             >
               <span>계정 및 보안</span>
               <span aria-hidden="true">›</span>
             </Link>
           </li>
-
-          <li className="px-5 py-4 text-sm font-medium">
-            약관 및 개인정보
+          <li>
+            <button
+              type="button"
+              onClick={() => setIsTermsOpen(true)}
+              aria-haspopup="dialog"
+              className="flex w-full items-center justify-between px-5 py-4 text-sm font-medium"
+            >
+              <span>약관 및 개인정보</span>
+              <span aria-hidden="true">›</span>
+            </button>
           </li>
         </ul>
       </section>
@@ -153,6 +162,9 @@ export function MyPage({ nickname, email, profilePhotoUrl }: MyPageProps) {
           </p>
         )}
       </div>
+      {isTermsOpen && (
+        <MyPageTermsModal onClose={() => setIsTermsOpen(false)} />
+      )}
       {showSavedMessage && (
         <div className="pointer-events-none fixed inset-x-0 bottom-28 z-40 mx-auto w-full max-w-[430px] px-6">
           <p
