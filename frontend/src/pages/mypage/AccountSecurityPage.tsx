@@ -1,34 +1,10 @@
-import { useRef, useState } from 'react'
 import { Link } from 'react-router'
-import { logout } from '../../api/AuthApi'
-import { clearAccessToken } from '../../auth/AuthStorage'
 
 type AccountSecurityPageProps = {
   email: string | null
 }
 
 export function AccountSecurityPage({ email }: AccountSecurityPageProps) {
-  const logoutInProgress = useRef(false)
-  const [isLoggingOut, setIsLoggingOut] = useState(false)
-  const [logoutError, setLogoutError] = useState('')
-
-  async function handleLogout() {
-    if (logoutInProgress.current) return
-
-    logoutInProgress.current = true
-    setIsLoggingOut(true)
-    setLogoutError('')
-
-    try {
-      await logout()
-      clearAccessToken()
-      window.location.replace('/login')
-    } catch {
-      setLogoutError('로그아웃하지 못했어요. 잠시 후 다시 시도해 주세요.')
-      logoutInProgress.current = false
-      setIsLoggingOut(false)
-    }
-  }
   return (
     <div className="space-y-6 px-6 py-6">
       <section aria-labelledby="account-info-heading">
@@ -69,33 +45,12 @@ export function AccountSecurityPage({ email }: AccountSecurityPageProps) {
           <span aria-hidden="true">›</span>
         </Link>
       </section>
-
-      <section aria-labelledby="account-management-heading">
-        <h2 id="account-management-heading" className="mb-3 font-bold">
-          계정 관리
-        </h2>
-        <button
-          type="button"
-          disabled={isLoggingOut}
-          onClick={() => void handleLogout()}
-          className="flex w-full items-center justify-between rounded-2xl border border-[#E8CFAC] bg-white px-4 py-4 text-left font-medium disabled:opacity-50"
-        >
-          <span>{isLoggingOut ? '로그아웃 중…' : '로그아웃'}</span>
-          <span aria-hidden="true">›</span>
-        </button>
-
-        {logoutError && (
-          <p role="alert" className="mt-2 text-sm text-[var(--color-error)]">
-            {logoutError}
-          </p>
-        )}
-        <Link
-          to="/mypage/withdrawal"
-          className="mt-3 block text-center text-sm text-neutral-400 underline underline-offset-4"
-        >
-          회원탈퇴를 하시겠습니까?
-        </Link>
-      </section>
+      <Link
+        to="/mypage/withdrawal"
+        className="mt-3 block text-center text-sm text-neutral-400 underline underline-offset-4"
+      >
+        회원탈퇴를 하시겠습니까?
+      </Link>
     </div>
   )
 }
