@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { Link, Navigate, useNavigate } from 'react-router'
+import { Link, Navigate } from 'react-router'
 import { withdrawAccount } from '../../api/AuthApi'
 import { clearAccessToken, getAccessToken } from '../../auth/AuthStorage'
 import { SignupField } from '../../components/molecules/form/SignupField'
@@ -8,7 +8,6 @@ import { SignupField } from '../../components/molecules/form/SignupField'
 export function WithdrawalConfirmPage() {
   const [password, setPassword] = useState('')
   const [message, setMessage] = useState('')
-  const navigate = useNavigate()
   const [isSubmitting, setIsSubmitting] = useState(false)
   const canSubmit = password.trim().length > 0 && !isSubmitting
 
@@ -22,14 +21,13 @@ export function WithdrawalConfirmPage() {
     try {
       await withdrawAccount(password)
       clearAccessToken()
-      navigate('/mypage/withdrawal/complete', { replace: true })
+      window.location.replace('/mypage/withdrawal/complete')
     } catch (error) {
       setMessage(
         error instanceof Error
           ? error.message
           : '회원 탈퇴 중 오류가 발생했어요.',
       )
-    } finally {
       setIsSubmitting(false)
     }
   }
