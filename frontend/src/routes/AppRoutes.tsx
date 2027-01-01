@@ -130,12 +130,21 @@ export default function AppRoutes() {
           path="/mypage/withdrawal/confirm"
           element={<WithdrawalConfirmPage />}
         />
+      </Route>
+      <Route
+        element={
+          <MainLayout
+            headerType="title"
+            title="회원 탈퇴"
+            background="white"
+          />
+        }
+      >
         <Route
           path="/mypage/withdrawal/complete"
           element={<WithdrawalCompletePage />}
         />
       </Route>
-
       <Route
         element={
           <MainLayout
