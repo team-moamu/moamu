@@ -4,12 +4,8 @@ import defaultProfileMu from '../../assets/images/default_profile_mu.png'
 import { logout } from '../../api/AuthApi'
 import { clearAccessToken } from '../../auth/AuthStorage'
 import { MyPageTermsModal } from '../../components/molecules/modal/MyPageTermsModal'
-
-const activityCounts = [
-  { label: '진행 중', count: 2 },
-  { label: '완료', count: 4 },
-  { label: '중단', count: 1 },
-]
+import { getChallengeSummary } from '../../api/ChallengeApi'
+import type { ChallengeSummaryResponse } from '../../types/Challenge'
 
 const exhibitionCount = 2
 
@@ -22,10 +18,43 @@ type MyPageProps = {
 export function MyPage({ nickname, email, profilePhotoUrl }: MyPageProps) {
   const location = useLocation()
   const navigate = useNavigate()
+  const [summary, setSummary] = useState<ChallengeSummaryResponse | null>(null)
+  const [summaryError, setSummaryError] = useState('')
   const [isTermsOpen, setIsTermsOpen] = useState(false)
   const logoutInProgress = useRef(false)
   const [isLoggingOut, setIsLoggingOut] = useState(false)
   const [logoutError, setLogoutError] = useState('')
+
+  // 마이페이지 진입 시 도전 활동 요약 조회
+  useEffect(() => {
+    const controller = new AbortController()
+
+    getChallengeSummary(controller.signal)
+      .then((data) => {
+        if (controller.signal.aborted) return
+
+        setSummary(data)
+        setSummaryError('')
+      })
+      .catch(() => {
+        if (controller.signal.aborted) return
+
+        setSummaryError('도전 활동 정보를 불러오지 못했어요.')
+      })
+
+    return () => controller.abort()
+  }, [])
+
+  const activityCounts = [
+    {
+      label: '진행 중',
+      count: summary?.inProgressCount,
+    },
+    {
+      label: '완료',
+      count: summary?.completedCount,
+    },
+  ]
 
   async function handleLogout() {
     if (logoutInProgress.current) return
@@ -91,14 +120,23 @@ export function MyPage({ nickname, email, profilePhotoUrl }: MyPageProps) {
           </Link>
         </div>
 
-        <ul className="grid grid-cols-3 divide-x divide-[#E8CFAC] rounded-2xl border border-[#E8CFAC] bg-white py-4 text-center">
-          {activityCounts.map(({ label, count }) => (
-            <li key={label}>
-              <p className="text-2xl font-bold">{count}</p>
-              <p className="mt-1 text-sm">{label}</p>
-            </li>
-          ))}
-        </ul>
+        {summaryError ? (
+          <p
+            role="alert"
+            className="rounded-2xl border border-[#E8CFAC] bg-white py-6 text-center text-sm text-[var(--color-error)]"
+          >
+            {summaryError}
+          </p>
+        ) : (
+          <ul className="grid grid-cols-2 divide-x divide-[#E8CFAC] rounded-2xl border border-[#E8CFAC] bg-white py-4 text-center">
+            {activityCounts.map(({ label, count }) => (
+              <li key={label}>
+                <p className="text-2xl font-bold">{count ?? '-'}</p>
+                <p className="mt-1 text-sm">{label}</p>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
       {/* 나의 전시 */}
       <section aria-labelledby="exhibition-heading">

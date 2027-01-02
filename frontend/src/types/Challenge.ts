@@ -96,3 +96,9 @@ export interface ChallengeCreateRequest {
   startDate: string
   endDate: string
 }
+
+// 마이페이지 도전 활동 요약 응답
+export type ChallengeSummaryResponse = {
+  inProgressCount: number
+  completedCount: number
+}
