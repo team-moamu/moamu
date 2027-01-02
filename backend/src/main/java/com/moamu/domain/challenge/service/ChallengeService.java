@@ -1037,7 +1037,7 @@ public class ChallengeService {
     return template;
   }
 
-  // 마이페이지 도전 활동 요약 조회
+  // 마이페이지 도전 활동 및 전시 작품 요약 조회
   @Transactional(readOnly = true)
   public ChallengeSummaryResponse getChallengeSummary(Long userId) {
 
@@ -1052,8 +1052,14 @@ public class ChallengeService {
         userId,
         Status.COMPLETED);
 
+    // 현재 전시 중인 작품 개수
+    long exhibitionCount = challengeRepository.countExhibitedChallenges(
+        userId,
+        Status.COMPLETED);
+
     return new ChallengeSummaryResponse(
         inProgressCount,
-        completedCount);
+        completedCount,
+        exhibitionCount);
   }
 }

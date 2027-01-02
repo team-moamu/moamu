@@ -7,8 +7,6 @@ import { MyPageTermsModal } from '../../components/molecules/modal/MyPageTermsMo
 import { getChallengeSummary } from '../../api/ChallengeApi'
 import type { ChallengeSummaryResponse } from '../../types/Challenge'
 
-const exhibitionCount = 2
-
 type MyPageProps = {
   nickname: string
   email: string | null
@@ -152,7 +150,15 @@ export function MyPage({ nickname, email, profilePhotoUrl }: MyPageProps) {
 
         <div className="rounded-2xl border border-[#E8CFAC] bg-white p-4">
           <p className="text-sm">현재 전시 중인 작품</p>
-          <p className="mt-1 text-lg font-bold">{exhibitionCount}점 전시 중</p>
+          {summaryError ? (
+            <p className="mt-1 text-sm text-[var(--color-error)]">
+              전시 정보를 불러오지 못했어요.
+            </p>
+          ) : (
+            <p className="mt-1 text-lg font-bold">
+              {summary?.exhibitionCount ?? '-'}점 전시 중
+            </p>
+          )}
         </div>
       </section>
 
