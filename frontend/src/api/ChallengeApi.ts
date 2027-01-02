@@ -4,6 +4,7 @@ import type {
   ChallengeVerificationResponse,
   ChallengeCreateRequest,
   ChallengeCompletionResponse,
+  ChallengeSummaryResponse,
 } from '../types/Challenge'
 import type { ApiResponse } from '../types/ApiResponse'
 import { authenticatedFetch } from './AuthenticatedFetch'
@@ -56,7 +57,7 @@ export async function getChallengeVerification(
     await response.json().catch(() => null)
 
   if (response.status === 404 && body?.success === false &&
-      body.error.code === 'RESOURCE_NOT_FOUND') {
+    body.error.code === 'RESOURCE_NOT_FOUND') {
     return null
   }
 
@@ -188,4 +189,23 @@ export async function createCustomChallenge(request: {
     await new Promise(resolve => setTimeout(resolve, 2000))
     response = await authenticatedFetch(`/api/challenges/custom/tasks/${result.taskId}`)
   }
+}
+
+// 마이페이지 도전 활동 요약 조회
+export async function getChallengeSummary(
+  signal?: AbortSignal,
+): Promise<ChallengeSummaryResponse> {
+  const response = await authenticatedFetch(
+    '/api/challenges/summary',
+    { signal },
+  )
+
+  const body: ApiResponse<ChallengeSummaryResponse> | null =
+    await response.json().catch(() => null)
+
+  if (!response.ok || !body?.success) {
+    throw new Error('도전 활동 정보를 불러오지 못했어요.')
+  }
+
+  return body.data
 }
