@@ -101,4 +101,6 @@ export interface ChallengeCreateRequest {
 export type ChallengeSummaryResponse = {
   inProgressCount: number
   completedCount: number
+  exhibitionCount: number
+
 }
