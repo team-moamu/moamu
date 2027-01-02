@@ -132,4 +132,17 @@ public interface ChallengeRepository extends JpaRepository<Challenge, Long> {
   long countCompletedChallenges(
       @Param("userId") Long userId,
       @Param("status") Status status);
+
+  // 로그인 사용자의 현재 전시 중인 작품 개수 조회
+  @Query("""
+      SELECT COUNT(c)
+      FROM Challenge c
+      WHERE c.userId = :userId
+      AND c.delYn = 'N'
+      AND c.status = :status
+      AND c.isExhibited = 'Y'
+      """)
+  long countExhibitedChallenges(
+      @Param("userId") Long userId,
+      @Param("status") Status status);
 }
